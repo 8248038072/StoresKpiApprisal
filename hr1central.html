@@ -1,0 +1,2119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HR1 Central Administration</title>
+<style>
+:root{
+  --coffee-900:#3B2415; --coffee-700:#6F4E37; --coffee-500:#9C6B45;
+  --coffee-300:#C8A27A; --cream-100:#FAF3E7; --cream-50:#FFFDF9;
+  --ok:#5A7D4A; --warn:#C08A2E; --danger:#B5493A;
+  --radius:12px; --shadow:0 4px 16px rgba(59,36,21,0.10);
+  font-family:'Segoe UI',system-ui,-apple-system,sans-serif;
+}
+*{box-sizing:border-box; margin:0; padding:0;}
+body{background:var(--cream-100); color:var(--coffee-900); min-height:100vh;}
+button{font-family:inherit; cursor:pointer; border:none;}
+input,select{font-family:inherit;}
+[hidden]{display:none !important;}
+
+/* ---------- LOGIN ---------- */
+#loginScreen{min-height:100vh; display:flex; align-items:center; justify-content:center;
+  background:linear-gradient(160deg,var(--coffee-900),var(--coffee-700) 60%,var(--coffee-500)); padding:20px;}
+.login-card{background:var(--cream-50); border-radius:16px; padding:36px 30px; width:100%; max-width:380px;
+  box-shadow:0 20px 50px rgba(0,0,0,.35); text-align:center;}
+.brand-mark{width:56px; height:56px; border-radius:50%; background:var(--coffee-700); color:#fff;
+  display:flex; align-items:center; justify-content:center; font-size:26px; margin:0 auto 14px;}
+.login-card h1{font-size:19px; margin-bottom:2px;}
+.login-card p.sub{font-size:12.5px; color:var(--coffee-500); margin-bottom:24px;}
+.field{text-align:left; margin-bottom:14px;}
+.field label{display:block; font-size:12px; font-weight:600; color:var(--coffee-700); margin-bottom:5px; text-transform:uppercase; letter-spacing:.04em;}
+.field input,.field select{width:100%; padding:11px 13px; border:1.5px solid var(--coffee-300); border-radius:8px; font-size:16px; background:#fff; color:var(--coffee-900);}
+.field input:focus,.field select:focus{outline:none; border-color:var(--coffee-700);}
+.field .hint{font-size:11.5px; color:var(--coffee-500); margin-top:4px;}
+.btn{padding:10px 16px; border-radius:8px; font-size:13.5px; font-weight:600; transition:background .15s, opacity .15s;}
+.btn-primary{background:var(--coffee-700); color:#fff;}
+.btn-primary:hover{background:var(--coffee-900);}
+.btn-ghost{background:#fff; color:var(--coffee-700); border:1.5px solid var(--coffee-300);}
+.btn-ghost:hover{border-color:var(--coffee-700);}
+.btn-danger{background:var(--danger); color:#fff;}
+.btn-ok{background:var(--ok); color:#fff;}
+.btn-sm{padding:6px 11px; font-size:12px;}
+.btn:disabled{opacity:.55; cursor:not-allowed;}
+.login-card .btn-primary{width:100%; padding:12px; font-size:14.5px; margin-top:4px;}
+.err{color:var(--danger); font-size:13px; min-height:18px; margin-top:12px;}
+
+/* ---------- APP SHELL ---------- */
+#app{display:flex; flex-direction:column; min-height:100vh;}
+.topbar{background:linear-gradient(90deg,var(--coffee-900),var(--coffee-700)); color:#fff; padding:12px 18px;
+  display:flex; align-items:center; gap:12px; flex-wrap:wrap;}
+.topbar h1{font-size:16px; flex:1; min-width:180px;}
+.topbar .who{font-size:12.5px; opacity:.85;}
+.layout{display:flex; flex:1;}
+.side{width:210px; background:var(--coffee-900); padding:14px 10px; flex-shrink:0;}
+.side button{display:block; width:100%; text-align:left; background:transparent; color:#e9dccb; padding:10px 12px;
+  border-radius:8px; font-size:14px; margin-bottom:4px;}
+.side button:hover{background:rgba(255,255,255,.08);}
+.side button.active{background:var(--coffee-700); color:#fff; font-weight:600;}
+main{flex:1; padding:22px; min-width:0;}
+main h2{font-size:20px; margin-bottom:4px;}
+main .lead{font-size:13px; color:var(--coffee-500); margin-bottom:18px;}
+@media (max-width:760px){
+  .layout{flex-direction:column;}
+  .side{width:100%; display:flex; gap:6px; padding:8px; overflow-x:auto;}
+  .side button{width:auto; white-space:nowrap; margin:0;}
+  main{padding:14px;}
+}
+
+/* ---------- CARDS / TABLES ---------- */
+.tiles{display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin-bottom:20px;}
+.tile{background:var(--cream-50); border-radius:var(--radius); box-shadow:var(--shadow); padding:14px 16px;}
+.tile .n{font-size:26px; font-weight:700; color:var(--coffee-700);}
+.tile .l{font-size:12px; color:var(--coffee-500); text-transform:uppercase; letter-spacing:.04em; margin-top:2px;}
+.panel{background:var(--cream-50); border-radius:var(--radius); box-shadow:var(--shadow); padding:16px; margin-bottom:18px;}
+.toolbar{display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-bottom:12px;}
+.toolbar input,.toolbar select{padding:9px 11px; border:1.5px solid var(--coffee-300); border-radius:8px; font-size:14px; background:#fff;}
+.toolbar .grow{flex:1; min-width:160px;}
+.tablewrap{overflow-x:auto;}
+table{width:100%; border-collapse:collapse; font-size:13.5px;}
+th{background:#f0e6d8; text-align:left; padding:9px 10px; font-size:12px; text-transform:uppercase; letter-spacing:.03em; color:var(--coffee-700); white-space:nowrap;}
+td{padding:9px 10px; border-bottom:1px solid #eadfce; vertical-align:middle;}
+td.num,th.num{text-align:right;}
+.badge{display:inline-block; padding:2px 9px; border-radius:10px; font-size:11.5px; font-weight:600;}
+.badge.ok{background:#e1ecd9; color:#3f5e32;}
+.badge.off{background:#f1dcd8; color:#8a3326;}
+.badge.warn{background:#f6ead0; color:#8a6420;}
+.actions{display:flex; gap:6px; flex-wrap:wrap;}
+.pager{display:flex; gap:8px; align-items:center; justify-content:flex-end; margin-top:12px; font-size:13px;}
+.empty{padding:22px; text-align:center; color:var(--coffee-500); font-size:14px;}
+.loading{padding:22px; text-align:center; color:var(--coffee-500);}
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace; font-size:12px;}
+a{color:var(--coffee-700);}
+
+/* ---------- MODAL / TOAST ---------- */
+.modal-bg{position:fixed; inset:0; background:rgba(40,25,15,.55); display:flex; align-items:center; justify-content:center; padding:16px; z-index:50;}
+.modal{background:var(--cream-50); border-radius:14px; padding:22px; width:100%; max-width:440px; box-shadow:0 20px 50px rgba(0,0,0,.35);}
+.modal h3{font-size:17px; margin-bottom:14px;}
+.modal .btns{display:flex; gap:10px; justify-content:flex-end; margin-top:16px;}
+#toast{position:fixed; left:50%; bottom:26px; transform:translateX(-50%) translateY(20px); background:var(--coffee-900); color:#fff;
+  padding:11px 20px; border-radius:10px; font-size:13.5px; opacity:0; pointer-events:none; transition:all .25s; z-index:80; max-width:90vw;}
+#toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
+#toast.bad{background:var(--danger);}
+</style>
+</head>
+<body>
+
+<!-- ============ LOGIN ============ -->
+<div id="loginScreen">
+  <div class="login-card">
+    <div class="brand-mark">&#9749;</div>
+    <h1>HR1 Central Administration</h1>
+    <p class="sub">Sri Narasu's Coffee Company Pvt Ltd</p>
+    <div class="field"><label for="loginUserId">User ID</label><input id="loginUserId" type="text" autocomplete="username"></div>
+    <div class="field"><label for="loginPassword">Password</label><input id="loginPassword" type="password" autocomplete="current-password"></div>
+    <button class="btn btn-primary" id="loginBtn">Log In</button>
+    <div class="err" id="loginError"></div>
+  </div>
+</div>
+
+<!-- ============ APP ============ -->
+<div id="app" hidden>
+  <div class="topbar">
+    <h1>HR1 Central Administration</h1>
+    <span class="who" id="whoLabel"></span>
+    <a class="btn btn-ghost btn-sm" href="./" style="text-decoration:none;">Main App</a>
+    <button class="btn btn-ghost btn-sm" id="logoutBtn">Log Out</button>
+  </div>
+  <div class="layout">
+    <nav class="side">
+      <button data-page="dashboard" class="active">Dashboard</button>
+      <button data-page="departments">Departments</button>
+      <button data-page="sections">Sections</button>
+      <button data-page="staff">Staff</button>
+      <button data-page="users">User Accounts</button>
+      <button data-page="bulk">Bulk Upload</button>
+      <button data-page="kpi">KPI Setup</button>
+      <button data-page="targets">Monthly Targets</button>
+      <button data-page="appr">HR Appraisal</button>
+      <button data-page="reports">Reports</button>
+      <button data-page="backups">Backups</button>
+      <button data-page="roles">Role &amp; Permission</button>
+      <button data-page="settings">Settings</button>
+      <button data-page="audit">Audit Logs</button>
+    </nav>
+    <main>
+      <!-- Dashboard -->
+      <section id="page-dashboard">
+        <h2>Dashboard</h2>
+        <p class="lead">All departments at a glance. Counts are read live from each department's own database.</p>
+        <div class="tiles" id="dashTiles"></div>
+        <div class="panel">
+          <div class="toolbar"><strong class="grow">Department summary</strong><button class="btn btn-ghost btn-sm" id="dashRefresh">Refresh</button></div>
+          <div class="tablewrap" id="dashTable"><div class="loading">Loading…</div></div>
+        </div>
+      </section>
+
+      <!-- Bulk Upload -->
+      <section id="page-bulk" hidden>
+        <h2>Bulk Upload</h2>
+        <p class="lead">Upload many Sections, Staff, Activities or Workflows into the <b>selected department</b>. Order matters: Sections → Staff → Activities → Workflows. First click <b>Check File</b> (nothing is saved), fix any errors, then <b>Save</b>. Existing rows are skipped.</p>
+        <div class="panel" id="bwPanel">
+          <h3 style="font-size:15px;margin:0 0 6px;">Excel workbook - all 4 sheets in one file</h3>
+          <p style="font-size:13px;margin:0 0 8px;">One <b>.xlsx</b> file with sheets named <b>Sections</b>, <b>Staff</b>, <b>Activities</b>, <b>Workflows</b>. Sheets are checked and saved in this order automatically. Use <b>Check All</b> first (nothing is saved), then <b>Save All</b>. Existing rows are skipped, so it is safe to upload the same file again after fixing errors. Max 500 rows per sheet.</p>
+          <div class="toolbar">
+            <select id="bwDept" title="Department"></select>
+            <button class="btn btn-ghost" id="bwTpl">Download Excel template (.xlsx)</button>
+            <input type="file" id="bwFile" accept=".xlsx">
+          </div>
+          <p id="bwFound" style="font-size:13px;"></p>
+          <div class="toolbar" style="margin-top:6px;">
+            <button class="btn btn-ghost" id="bwCheck" disabled>Check All</button>
+            <button class="btn btn-primary" id="bwSave" disabled>Save All</button>
+          </div>
+          <h3 id="bwSummary" style="font-size:14px;margin:10px 0 4px;"></h3>
+          <div id="bwWarn" style="color:#8a6d1d;font-size:13px;"></div>
+          <div id="bwResult"></div>
+        </div>
+        <h3 style="font-size:15px;margin:18px 0 6px;">One kind at a time (CSV / paste)</h3>
+        <div class="panel">
+          <div class="toolbar">
+            <select id="buDept" title="Department"></select>
+            <select id="buKind">
+              <option value="Section">1. Sections</option>
+              <option value="Staff">2. Staff</option>
+              <option value="Activity">3. Activities</option>
+              <option value="Workflow">4. Workflows</option>
+            </select>
+            <button class="btn btn-ghost" id="buTpl">Download template (CSV)</button>
+            <input type="file" id="buFile" accept=".csv,.txt,.tsv">
+          </div>
+          <p id="buHelp" style="font-size:13px;"></p>
+          <textarea id="buText" rows="6" style="width:100%;font-family:monospace;font-size:12px;" placeholder="Or paste rows copied from Excel (first row = column names)"></textarea>
+          <div class="toolbar" style="margin-top:10px;">
+            <button class="btn btn-ghost" id="buCheck">Check File</button>
+            <button class="btn btn-primary" id="buSave" disabled>Save to Master</button>
+          </div>
+          <h3 id="buSummary" style="font-size:14px;margin:10px 0 4px;"></h3>
+          <div id="buWarn" style="color:#8a6d1d;font-size:13px;"></div>
+          <div class="tablewrap" id="buResult"></div>
+        </div>
+      </section>
+
+      <!-- Departments -->
+      <section id="page-departments" hidden>
+        <h2>Departments</h2>
+        <p class="lead">Add, rename, activate or deactivate departments. Each department keeps its own spreadsheet.</p>
+        <div class="panel">
+          <div class="toolbar">
+            <input id="depSearch" class="grow" type="search" placeholder="Search by ID or name">
+            <select id="depStatus"><option value="">All statuses</option><option>Active</option><option>Inactive</option></select>
+            <button class="btn btn-ghost" id="depCheck">Check databases</button>
+            <button class="btn btn-primary" id="depAdd">+ Add Department</button>
+          </div>
+          <div class="tablewrap" id="depTable"><div class="loading">Loading…</div></div>
+          <div class="pager" id="depPager"></div>
+        </div>
+      </section>
+      <!-- Sections -->
+      <section id="page-sections" hidden>
+        <h2>Sections</h2>
+        <p class="lead">Sections of the selected department. A section must exist before staff can be added to it.</p>
+        <div class="panel">
+          <div class="toolbar">
+            <select id="secDept" title="Department"></select>
+            <input id="secSearch" class="grow" type="search" placeholder="Search by ID or name">
+            <button class="btn btn-primary" id="secAdd">+ Add Section</button>
+          </div>
+          <div class="tablewrap" id="secTable"><div class="loading">Loading…</div></div>
+          <div class="pager" id="secPager"></div>
+        </div>
+      </section>
+
+      <!-- Staff -->
+      <section id="page-staff" hidden>
+        <h2>Staff</h2>
+        <p class="lead">Staff of the selected department. Staff cannot be moved to another department: set the old record Inactive and add a new one there.</p>
+        <div class="panel">
+          <div class="toolbar">
+            <select id="stDept" title="Department"></select>
+            <input id="stSearch" class="grow" type="search" placeholder="Search by ID, name or designation">
+            <select id="stSection"><option value="">All sections</option></select>
+            <select id="stStatus"><option value="">All statuses</option><option>Active</option><option>Inactive</option></select>
+            <button class="btn btn-primary" id="stAdd">+ Add Staff</button>
+          </div>
+          <div class="tablewrap" id="stTable"><div class="loading">Loading…</div></div>
+          <div class="pager" id="stPager"></div>
+        </div>
+      </section>
+
+      <!-- User Accounts -->
+      <section id="page-users" hidden>
+        <h2>User Accounts</h2>
+        <p class="lead">Logins of the selected department. New and reset passwords use the default password and must be changed at first login. HR accounts are not managed here.</p>
+        <div class="panel">
+          <div class="toolbar">
+            <select id="uaDept" title="Department"></select>
+            <input id="uaSearch" class="grow" type="search" placeholder="Search by name, staff ID or user ID">
+            <select id="uaFilter"><option value="">All</option><option value="nologin">No login yet</option><option value="active">Login active</option><option value="inactive">Login inactive</option><option value="locked">Locked</option></select>
+          </div>
+          <div class="tablewrap" id="uaTable"><div class="loading">Loading…</div></div>
+          <div class="pager" id="uaPager"></div>
+        </div>
+      </section>
+
+      <!-- KPI Setup -->
+      <section id="page-kpi" hidden>
+        <h2>KPI Setup</h2>
+        <p class="lead">Activities and workflows of the selected department. For every section, the Active workflows that apply to it should add up to 100% weightage.</p>
+        <div class="panel">
+          <div class="toolbar"><select id="kpDept" title="Department"></select><strong class="grow">Weightage check (per section)</strong><button class="btn btn-ghost btn-sm" id="kpRefresh">Refresh</button></div>
+          <div id="kpSummary" class="tiles"></div>
+        </div>
+        <div class="panel">
+          <div class="toolbar"><strong class="grow">Activities</strong><button class="btn btn-primary btn-sm" id="actAdd">+ Add Activity</button></div>
+          <div class="tablewrap" id="actTable"><div class="loading">Loading…</div></div>
+        </div>
+        <div class="panel">
+          <div class="toolbar">
+            <strong>Workflows</strong>
+            <input id="wfSearch" class="grow" type="search" placeholder="Search workflow, KPI or ID">
+            <select id="wfActivity"><option value="">All activities</option></select>
+            <select id="wfStatus"><option value="">All statuses</option><option>Active</option><option>Inactive</option></select>
+            <button class="btn btn-primary" id="wfAdd">+ Add Workflow</button>
+          </div>
+          <div class="tablewrap" id="wfTable"><div class="loading">Loading…</div></div>
+          <div class="pager" id="wfPager"></div>
+        </div>
+      </section>
+
+      <!-- HR Appraisal (read-only, phase 1) -->
+      <section id="page-appr" hidden>
+        <h2>HR Appraisal</h2>
+        <p class="lead">Appraisal of one section at a time. Snapshot, approve &amp; lock, recognition and memos can be done here. Special Work is recommended by the department Manager in the main app; HR decides it here.</p>
+        <div class="panel">
+          <div class="toolbar">
+            <select id="apDept" title="Department"></select>
+            <select id="apSection" title="Section"><option value="">-- Select Section --</option></select>
+            <input id="apPeriod" type="text" placeholder="Period label e.g. Nov-2026" style="width:190px">
+            <label style="font-size:12px">From <input id="apFrom" type="date"></label>
+            <label style="font-size:12px">To <input id="apTo" type="date"></label>
+          </div>
+          <div class="toolbar">
+            <button class="btn btn-primary" id="apRun">Run Appraisal</button>
+            <button class="btn btn-ghost" id="apPending">Check Review Pending</button>
+            <button class="btn btn-ghost" id="apExport">Export CSV</button>
+            <span style="flex:1"></span>
+            <button class="btn btn-ghost" id="apStatus">Snapshot Status</button>
+            <button class="btn btn-primary" id="apSave">Save Snapshot</button>
+            <button class="btn btn-primary" id="apLock">Approve &amp; Lock</button>
+            <button class="btn btn-ghost" id="apReopen">Re-open</button>
+          </div>
+          <div id="apSnap" style="margin-top:8px;font-size:13px"></div>
+          <div id="apNotes"></div>
+        </div>
+        <div class="toolbar" id="apTabs">
+          <button class="btn btn-primary btn-sm" data-tab="score">Scorecard</button>
+          <button class="btn btn-ghost btn-sm" data-tab="summary">HR Summary</button>
+          <button class="btn btn-ghost btn-sm" data-tab="dash">Department Dashboard</button>
+          <button class="btn btn-ghost btn-sm" data-tab="trend">Grade Trend</button>
+          <button class="btn btn-ghost btn-sm" data-tab="formula">Formula Verification</button>
+          <button class="btn btn-ghost btn-sm" data-tab="recog">Recognition</button>
+          <button class="btn btn-ghost btn-sm" data-tab="memo">Memos</button>
+          <button class="btn btn-ghost btn-sm" data-tab="manual">Manual Scores</button>
+          <button class="btn btn-ghost btn-sm" data-tab="training">Training</button>
+          <button class="btn btn-ghost btn-sm" data-tab="swork">Special Work</button>
+        </div>
+        <div class="panel"><div class="tablewrap" id="apBody"><div class="empty">Choose a section and period, then press Run Appraisal.</div></div></div>
+      </section>
+
+
+      <!-- Monthly Targets -->
+      <section id="page-targets" hidden>
+        <h2>Monthly Targets</h2>
+        <p class="lead">Target, approved quantity and progress for each workflow of one section and month. A target you set here replaces the workflow's default target for that month only.</p>
+        <div class="panel">
+          <div class="toolbar">
+            <select id="mtDept" title="Department"></select>
+            <select id="mtSection" title="Section"><option value="">-- Select Section --</option></select>
+            <input id="mtMonth" type="text" placeholder="Month e.g. Nov-2026" style="width:150px">
+            <button class="btn btn-ghost" id="mtRefresh">Show</button>
+          </div>
+          <div id="mtNote"></div>
+          <div class="tablewrap" id="mtTable"><div class="empty">Select a section and month.</div></div>
+        </div>
+      </section>
+
+      <!-- Reports -->
+      <section id="page-reports" hidden>
+        <h2>Reports</h2>
+        <p class="lead">Department-wise reports. Every report can be downloaded as CSV. Nothing here changes any data.</p>
+        <div class="panel">
+          <div class="toolbar">
+            <select id="rpType">
+              <option value="staff">Staff directory (all departments)</option>
+              <option value="logins">Login accounts (all departments)</option>
+              <option value="appr">Appraisal summary (all sections of a department)</option>
+            </select>
+            <select id="rpDept" title="Department" style="display:none"></select>
+            <input id="rpPeriod" type="text" placeholder="Period label e.g. Oct-2026" style="width:170px;display:none">
+            <label style="font-size:12px;display:none" id="rpFromL">From <input id="rpFrom" type="date"></label>
+            <label style="font-size:12px;display:none" id="rpToL">To <input id="rpTo" type="date"></label>
+            <button class="btn btn-primary" id="rpRun">Run report</button>
+            <button class="btn btn-ghost" id="rpCsv">Export CSV</button>
+          </div>
+          <div class="tablewrap" id="rpTable"><div class="empty">Choose a report and press Run.</div></div>
+        </div>
+      </section>
+
+      <!-- Backups -->
+      <section id="page-backups" hidden>
+        <h2>Backups</h2>
+        <p class="lead">Copies of each department database and the HR1 Central database, saved in one Drive folder. The newest 30 copies of each database are kept; older ones go to Drive Trash.</p>
+        <div class="tiles" id="bkTiles"></div>
+        <div class="panel">
+          <div class="toolbar">
+            <button class="btn btn-primary" id="bkAll">Back up everything now</button>
+            <button class="btn btn-ghost" id="bkOn">Turn on daily backup</button>
+            <button class="btn btn-ghost" id="bkOff">Turn off daily backup</button>
+            <button class="btn btn-ghost" id="bkRefresh">Refresh list</button>
+          </div>
+          <div class="tablewrap" id="bkTable"><div class="loading">Loading…</div></div>
+        </div>
+      </section>
+
+      <!-- Role & Permission -->
+      <section id="page-roles" hidden>
+        <h2>Role &amp; Permission</h2>
+        <p class="lead">View only. What each role can do, and who currently holds which role in each department. Roles are changed in User Accounts.</p>
+        <div class="panel" id="rlMatrix"></div>
+        <div class="panel">
+          <div class="toolbar">
+            <select id="rlDept" title="Department"><option value="">All departments</option></select>
+            <select id="rlRole" title="Role"><option value="">All roles</option><option>HR1</option><option>HR</option><option>Manager</option><option>Staff</option></select>
+            <input id="rlSearch" class="grow" type="search" placeholder="Search user ID or section">
+          </div>
+          <div class="tablewrap" id="rlTable"><div class="loading">Loading…</div></div>
+        </div>
+      </section>
+
+      <!-- Settings -->
+      <section id="page-settings" hidden>
+        <h2>Settings</h2>
+        <p class="lead">View only. System information and the central administrators.</p>
+        <div class="panel" id="stInfo"><div class="loading">Loading…</div></div>
+        <div class="panel"><h3 style="margin-bottom:8px">HR1 administrators</h3><div class="tablewrap" id="stAdmins"></div></div>
+      </section>
+
+      <!-- Audit Logs -->
+      <section id="page-audit" hidden>
+        <h2>Audit Logs</h2>
+        <p class="lead">Read-only history of changes. “Central” shows HR1 and department administration; a department shows the changes made inside it (staff, sections, logins, workflows…).</p>
+        <div class="panel">
+          <div class="toolbar">
+            <select id="auSource" title="Log"></select>
+            <input id="auSearch" class="grow" type="search" placeholder="Search user, action or details">
+            <select id="auAction"><option value="">All actions</option></select>
+            <select id="auLimit"><option value="100">Latest 100</option><option value="200" selected>Latest 200</option><option value="500">Latest 500</option></select>
+            <button class="btn btn-ghost" id="auRefresh">Refresh</button>
+          </div>
+          <div class="tablewrap" id="auTable"><div class="loading">Loading…</div></div>
+          <div class="pager" id="auPager"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<div id="modalHost"></div>
+<div id="toast"></div>
+
+<script>
+/* The web app this page talks to. MUST be the same URL as API_URL in index.html. */
+const API_URL = "https://script.google.com/macros/s/AKfycbwJHHaXRp3-_BpwhaRZFsAs1J1ML7JqpeSS9R65CUJzqohuCcPPHE1Ji91inIQYvtNW/exec";
+const SESSION_KEY = 'kpi_hr1_session';
+const PAGE_SIZE = 10;
+
+let SESSION = null;
+let DEPTS = [];          // last loaded department list
+let depPage = 1;
+
+/* ---------------- helpers ---------------- */
+function esc(v) {
+  return String(v == null ? '' : v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+function $(id) { return document.getElementById(id); }
+function toast(msg, bad) {
+  const t = $('toast');
+  t.textContent = msg; t.className = 'show' + (bad ? ' bad' : '');
+  clearTimeout(toast._t); toast._t = setTimeout(() => { t.className = ''; }, 3200);
+}
+function fmtDate(v) {
+  if (!v) return '';
+  const d = new Date(v);
+  return isNaN(d.getTime()) ? String(v) : d.toLocaleString();
+}
+
+/* ---------------- API ---------------- */
+async function callApi(action, params, attempt) {
+  attempt = attempt || 0;
+  params = Object.assign({}, params || {});
+  if (action !== 'login' && SESSION && SESSION.token) params.token = SESSION.token;
+  let rawText;
+  try {
+    const res = await fetch(API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },   // avoids CORS preflight on Apps Script
+      body: JSON.stringify({ action: action, params: params })
+    });
+    rawText = await res.text();
+  } catch (e) {
+    if (attempt < 2) { await new Promise(r => setTimeout(r, 500 * (attempt + 1))); return callApi(action, params, attempt + 1); }
+    throw new Error('Could not reach the server. Please check your connection and try again.');
+  }
+  let out;
+  try { out = JSON.parse(rawText); }
+  catch (e) {
+    if (attempt < 2) { await new Promise(r => setTimeout(r, 500 * (attempt + 1))); return callApi(action, params, attempt + 1); }
+    throw new Error('The server returned an unexpected response. Reload the page; if it continues, check that API_URL matches the current web app deployment.');
+  }
+  if (!out.ok) {
+    if (out.sessionExpired) {
+      if (attempt < 3 && action !== 'login') { await new Promise(r => setTimeout(r, 500 * (attempt + 1))); return callApi(action, params, attempt + 1); }
+      logout();
+      throw new Error('Your session expired. Please log in again.');
+    }
+    const err = new Error(out.error || 'Unknown error');
+    err.mustChangePassword = !!out.mustChangePassword;
+    throw err;
+  }
+  return out.data;
+}
+
+/* ---------------- auth ---------------- */
+async function doLogin() {
+  const userId = $('loginUserId').value.trim();
+  const password = $('loginPassword').value;
+  const errEl = $('loginError'), btn = $('loginBtn');
+  errEl.textContent = '';
+  if (!userId || !password) { errEl.textContent = 'Enter User ID and Password'; return; }
+  btn.disabled = true; btn.textContent = 'Logging in…';
+  try {
+    const data = await callApi('login', { userId: userId, password: password });
+    if (data.mustChangePassword) {
+      throw new Error('Please change your password in the main KPI app first, then log in here.');
+    }
+    SESSION = data;
+    await enterApp();     // verifies HR1 on the server
+  } catch (e) {
+    SESSION = null;
+    errEl.textContent = e.message;
+  } finally {
+    btn.disabled = false; btn.textContent = 'Log In';
+  }
+}
+
+async function enterApp() {
+  // The server decides who is HR1. A normal user gets a clear message and is logged out again.
+  let list;
+  try { list = await callApi('hr1ListDepartments', {}); }
+  catch (e) {
+    const tok = SESSION && SESSION.token;
+    SESSION = null; sessionStorage.removeItem(SESSION_KEY);
+    if (tok) { try { await callApi('logout', { token: tok }); } catch (x) {} }
+    if (/HR1 central administrator/i.test(e.message)) throw new Error('This page is only for the HR1 central administrator.');
+    throw e;
+  }
+  sessionStorage.setItem(SESSION_KEY, JSON.stringify(SESSION));
+  DEPTS = list;
+  $('loginScreen').hidden = true;
+  $('app').hidden = false;
+  $('whoLabel').textContent = (SESSION.staffName || SESSION.userId) + ' · HR1';
+  showPage('dashboard');
+}
+
+function logout() {
+  const tok = SESSION && SESSION.token;
+  SESSION = null; DEPTS = []; MASTER = null; CUR_DEPT = ''; UA = []; KS = { wfs: [], val: null }; AUD = []; AP = { tab: 'score', score: [] };
+  sessionStorage.removeItem(SESSION_KEY);
+  try { sessionStorage.removeItem('kpi_session'); sessionStorage.removeItem('kpi_masters'); sessionStorage.removeItem('kpi_dash'); } catch (e) {}   // same login as the main app - clear it there too
+  $('app').hidden = true; $('loginScreen').hidden = false;
+  $('loginPassword').value = '';
+  if (tok) { fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'logout', params: { token: tok } }) }).catch(() => {}); }
+}
+
+/* ---------------- navigation ---------------- */
+function showPage(name) {
+  document.querySelectorAll('.side button').forEach(b => b.classList.toggle('active', b.dataset.page === name));
+  $('page-dashboard').hidden = name !== 'dashboard';
+  $('page-departments').hidden = name !== 'departments';
+  $('page-sections').hidden = name !== 'sections';
+  $('page-staff').hidden = name !== 'staff';
+  $('page-users').hidden = name !== 'users';
+  $('page-kpi').hidden = name !== 'kpi';
+  $('page-audit').hidden = name !== 'audit';
+  $('page-appr').hidden = name !== 'appr';
+  ['targets','reports','backups','roles','settings','bulk'].forEach(n => { $('page-' + n).hidden = name !== n; });
+  if (name === 'dashboard') loadDashboard();
+  if (name === 'departments') loadDepartments();
+  if (name === 'sections') loadSections();
+  if (name === 'staff') loadStaff();
+  if (name === 'users') loadUsers();
+  if (name === 'kpi') loadKpi();
+  if (name === 'audit') loadAudit();
+  if (name === 'appr') loadAppr();
+  if (name === 'targets') loadTargets();
+  if (name === 'reports') loadReports();
+  if (name === 'backups') loadBackups();
+  if (name === 'roles') loadRoles();
+  if (name === 'settings') loadSettings();
+  if (name === 'bulk') buInit();
+}
+
+/* ---------------- dashboard ---------------- */
+let _dashBusy = false;
+async function loadDashboard() {
+  if (_dashBusy) return;
+  _dashBusy = true;
+  $('dashRefresh').disabled = true;
+  $('dashTable').innerHTML = '<div class="loading">Loading…</div>';
+  try {
+    DEPTS = await callApi('hr1ListDepartments', {});
+    const active = DEPTS.filter(d => d.status === 'Active');
+    const counts = await Promise.all(active.map(async d => {
+      try {
+        const m = await callApi('hr1Call', { deptId: d.deptId, hr1Action: 'getMasters', args: {} });
+        const staff = (m.staff || []);
+        return { deptId: d.deptId, ok: true,
+          staff: staff.filter(s => String(s['Status'] || 'Active') !== 'Inactive').length,
+          sections: (m.sections || []).length, activities: (m.activities || []).length, workflows: (m.workflows || []).length };
+      } catch (e) { return { deptId: d.deptId, ok: false, error: e.message }; }
+    }));
+    const byId = {}; counts.forEach(c => { byId[c.deptId] = c; });
+    const sum = k => counts.reduce((a, c) => a + (c.ok ? c[k] : 0), 0);
+    $('dashTiles').innerHTML =
+      tile(DEPTS.length, 'Departments') + tile(active.length, 'Active departments') + tile(sum('sections'), 'Sections') +
+      tile(sum('staff'), 'Active staff') + tile(sum('activities'), 'Activities') + tile(sum('workflows'), 'Workflows');
+    if (!DEPTS.length) { $('dashTable').innerHTML = '<div class="empty">No departments yet.</div>'; return; }
+    $('dashTable').innerHTML = '<table><thead><tr><th>ID</th><th>Department</th><th>Status</th><th class="num">Sections</th><th class="num">Staff</th><th class="num">Activities</th><th class="num">Workflows</th><th>Database</th></tr></thead><tbody>' +
+      DEPTS.map(d => {
+        const c = byId[d.deptId];
+        const isAct = d.status === 'Active';
+        const dbCell = !isAct ? '<span class="badge off">Not in use</span>' : (c && c.ok ? '<span class="badge ok">Connected</span>' : '<span class="badge off" title="' + esc(c && c.error) + '">Error</span>');
+        return '<tr><td class="mono">' + esc(d.deptId) + '</td><td>' + esc(d.name) + '</td><td>' + statusBadge(d.status) + '</td>' +
+          '<td class="num">' + (c && c.ok ? c.sections : '–') + '</td><td class="num">' + (c && c.ok ? c.staff : '–') + '</td>' +
+          '<td class="num">' + (c && c.ok ? c.activities : '–') + '</td><td class="num">' + (c && c.ok ? c.workflows : '–') + '</td><td>' + dbCell + '</td></tr>';
+      }).join('') + '</tbody></table>';
+  } catch (e) {
+    $('dashTable').innerHTML = '<div class="empty">' + esc(e.message) + '</div>';
+  } finally { _dashBusy = false; $('dashRefresh').disabled = false; }
+}
+function tile(n, l) { return '<div class="tile"><div class="n">' + esc(n) + '</div><div class="l">' + esc(l) + '</div></div>'; }
+function statusBadge(s) { return '<span class="badge ' + (s === 'Active' ? 'ok' : 'off') + '">' + esc(s) + '</span>'; }
+
+/* ---------------- departments ---------------- */
+async function loadDepartments() {
+  $('depTable').innerHTML = '<div class="loading">Loading…</div>';
+  try { DEPTS = await callApi('hr1ListDepartments', {}); renderDepartments(); }
+  catch (e) { $('depTable').innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; $('depPager').innerHTML = ''; }
+}
+
+function filteredDepts() {
+  const q = $('depSearch').value.trim().toLowerCase(), st = $('depStatus').value;
+  return DEPTS.filter(d => (!st || d.status === st) && (!q || (d.deptId + ' ' + d.name).toLowerCase().indexOf(q) !== -1));
+}
+
+function renderDepartments() {
+  const rows = filteredDepts();
+  const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+  if (depPage > pages) depPage = pages;
+  const slice = rows.slice((depPage - 1) * PAGE_SIZE, depPage * PAGE_SIZE);
+  if (!rows.length) { $('depTable').innerHTML = '<div class="empty">No departments match.</div>'; $('depPager').innerHTML = ''; return; }
+  $('depTable').innerHTML = '<table><thead><tr><th>ID</th><th>Department</th><th>Status</th><th>Spreadsheet</th><th>Last checked</th><th>Check result</th><th>Actions</th></tr></thead><tbody>' +
+    slice.map(d => {
+      const isStores = d.deptId === 'DEP001';
+      const res = d.verifyResult ? (d.verifyResult === 'OK' ? '<span class="badge ok">OK</span>' : '<span class="badge warn" title="' + esc(d.verifyResult) + '">' + esc(String(d.verifyResult).slice(0, 28)) + '</span>') : '<span class="mono">–</span>';
+      return '<tr><td class="mono">' + esc(d.deptId) + '</td><td>' + esc(d.name) + '</td><td>' + statusBadge(d.status) + '</td>' +
+        '<td>' + (d.spreadsheetUrl ? '<a href="' + esc(d.spreadsheetUrl) + '" target="_blank" rel="noopener">Open</a>' : '–') + '</td>' +
+        '<td>' + esc(fmtDate(d.lastVerified)) + '</td><td>' + res + '</td>' +
+        '<td><div class="actions"><button class="btn btn-ghost btn-sm" data-act="edit" data-id="' + esc(d.deptId) + '">Edit</button>' +
+        (isStores ? '' : (d.status === 'Active'
+          ? '<button class="btn btn-danger btn-sm" data-act="deactivate" data-id="' + esc(d.deptId) + '">Deactivate</button>'
+          : '<button class="btn btn-ok btn-sm" data-act="activate" data-id="' + esc(d.deptId) + '">Activate</button>')) +
+        '</div></td></tr>';
+    }).join('') + '</tbody></table>';
+  $('depPager').innerHTML = '<span>' + rows.length + ' department(s) · page ' + depPage + ' of ' + pages + '</span>' +
+    '<button class="btn btn-ghost btn-sm" id="pgPrev"' + (depPage <= 1 ? ' disabled' : '') + '>Prev</button>' +
+    '<button class="btn btn-ghost btn-sm" id="pgNext"' + (depPage >= pages ? ' disabled' : '') + '>Next</button>';
+  const pv = $('pgPrev'), nx = $('pgNext');
+  if (pv) pv.onclick = () => { depPage--; renderDepartments(); };
+  if (nx) nx.onclick = () => { depPage++; renderDepartments(); };
+}
+
+/* ---------------- modals ---------------- */
+function openModal(html) {
+  $('modalHost').innerHTML = '<div class="modal-bg"><div class="modal">' + html + '</div></div>';
+}
+function closeModal() { $('modalHost').innerHTML = ''; }
+
+function addDepartmentModal() {
+  openModal('<h3>Add Department</h3>' +
+    '<div class="field"><label for="mName">Department name</label><input id="mName" type="text" maxlength="60" autocomplete="off"></div>' +
+    '<div class="field"><label for="mSheet">Existing spreadsheet ID (optional)</label><input id="mSheet" type="text" autocomplete="off">' +
+    '<div class="hint">Leave blank and a new, empty spreadsheet is created and set up automatically.</div></div>' +
+    '<div class="err" id="mErr"></div>' +
+    '<div class="btns"><button class="btn btn-ghost" id="mCancel">Cancel</button><button class="btn btn-primary" id="mSave">Create Department</button></div>');
+  $('mCancel').onclick = closeModal;
+  $('mSave').onclick = async function () {
+    const name = $('mName').value.trim();
+    if (!name) { $('mErr').textContent = 'Department name is required.'; return; }
+    this.disabled = true; this.textContent = 'Creating…'; $('mErr').textContent = '';
+    try {
+      const d = await callApi('hr1AddDepartment', { name: name, spreadsheetId: $('mSheet').value.trim() });
+      closeModal(); toast('Department ' + d.deptId + ' (' + d.name + ') created'); loadDepartments();
+    } catch (e) { $('mErr').textContent = e.message; this.disabled = false; this.textContent = 'Create Department'; }
+  };
+  $('mName').focus();
+}
+
+function editDepartmentModal(id) {
+  const d = DEPTS.filter(x => x.deptId === id)[0]; if (!d) return;
+  openModal('<h3>Edit Department ' + esc(d.deptId) + '</h3>' +
+    '<div class="field"><label for="mName">Department name</label><input id="mName" type="text" maxlength="60" value="' + esc(d.name) + '"></div>' +
+    '<div class="field"><label>Spreadsheet</label><div class="mono" style="word-break:break-all">' + esc(d.spreadsheetId) + '</div></div>' +
+    '<div class="err" id="mErr"></div>' +
+    '<div class="btns"><button class="btn btn-ghost" id="mCancel">Cancel</button><button class="btn btn-primary" id="mSave">Save Changes</button></div>');
+  $('mCancel').onclick = closeModal;
+  $('mSave').onclick = async function () {
+    const name = $('mName').value.trim();
+    if (!name) { $('mErr').textContent = 'Department name is required.'; return; }
+    if (name === d.name) { closeModal(); return; }
+    this.disabled = true; this.textContent = 'Saving…'; $('mErr').textContent = '';
+    try { await callApi('hr1UpdateDepartment', { deptId: id, name: name }); closeModal(); toast('Department updated'); loadDepartments(); }
+    catch (e) { $('mErr').textContent = e.message; this.disabled = false; this.textContent = 'Save Changes'; }
+  };
+}
+
+function setStatusModal(id, status) {
+  const d = DEPTS.filter(x => x.deptId === id)[0]; if (!d) return;
+  const off = status === 'Inactive';
+  openModal('<h3>' + (off ? 'Deactivate' : 'Activate') + ' ' + esc(d.name) + '?</h3>' +
+    '<p style="font-size:14px;line-height:1.5">' + (off
+      ? 'Users of this department will not be able to log in and its data will not be reachable until it is activated again. No data is deleted.'
+      : 'Users of this department will be able to log in again.') + '</p>' +
+    '<div class="err" id="mErr"></div>' +
+    '<div class="btns"><button class="btn btn-ghost" id="mCancel">Cancel</button><button class="btn ' + (off ? 'btn-danger' : 'btn-ok') + '" id="mSave">' + (off ? 'Deactivate' : 'Activate') + '</button></div>');
+  $('mCancel').onclick = closeModal;
+  $('mSave').onclick = async function () {
+    this.disabled = true;
+    try { await callApi('hr1UpdateDepartment', { deptId: id, status: status }); closeModal(); toast(d.name + ' is now ' + status); loadDepartments(); }
+    catch (e) { $('mErr').textContent = e.message; this.disabled = false; }
+  };
+}
+
+/* ---------------- sections & staff (department scoped, via the HR1 gateway) ---------------- */
+let CUR_DEPT = '';       // department chosen in the selector (shared by Sections and Staff pages)
+let MASTER = null;       // getMasters result of CUR_DEPT
+let secPage = 1, stPage = 1;
+
+function hr1(action, args, deptId) {
+  return callApi('hr1Call', { deptId: deptId || CUR_DEPT, hr1Action: action, args: args || {} });
+}
+function fillDeptSelect(sel) {
+  const act = DEPTS.filter(d => d.status === 'Active');
+  if (!act.length) { sel.innerHTML = '<option value="">No active department</option>'; return; }
+  if (!act.some(d => d.deptId === CUR_DEPT)) CUR_DEPT = act[0].deptId;
+  sel.innerHTML = act.map(d => '<option value="' + esc(d.deptId) + '">' + esc(d.name) + ' (' + esc(d.deptId) + ')</option>').join('');
+  sel.value = CUR_DEPT;
+}
+async function loadMaster() {
+  MASTER = null;
+  if (!CUR_DEPT) throw new Error('No active department.');
+  MASTER = await hr1('getMasters', {});
+  return MASTER;
+}
+function sectionNames() { return ((MASTER && MASTER.sections) || []).map(x => String(x['Section Name'])); }
+function staffRows() { return (MASTER && MASTER.staff) || []; }
+function dayStr(v) {
+  if (!v) return '';
+  if (/^\d{4}-\d{2}-\d{2}$/.test(String(v))) return String(v);
+  const d = new Date(v); if (isNaN(d.getTime())) return String(v);
+  const z = n => (n < 10 ? '0' : '') + n;
+  return d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate());
+}
+function pagerHtml(count, page, pages, label) {
+  return '<span>' + count + ' ' + label + ' · page ' + page + ' of ' + pages + '</span>' +
+    '<button class="btn btn-ghost btn-sm" data-pg="prev"' + (page <= 1 ? ' disabled' : '') + '>Prev</button>' +
+    '<button class="btn btn-ghost btn-sm" data-pg="next"' + (page >= pages ? ' disabled' : '') + '>Next</button>';
+}
+
+/* ----- Sections ----- */
+async function loadSections() {
+  fillDeptSelect($('secDept'));
+  $('secTable').innerHTML = '<div class="loading">Loading…</div>'; $('secPager').innerHTML = '';
+  try { await loadMaster(); renderSections(); }
+  catch (e) { $('secTable').innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; }
+}
+function renderSections() {
+  const q = $('secSearch').value.trim().toLowerCase();
+  const all = (MASTER && MASTER.sections) || [];
+  const rows = all.filter(x => !q || (x['Section ID'] + ' ' + x['Section Name']).toLowerCase().indexOf(q) !== -1);
+  const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+  if (secPage > pages) secPage = pages;
+  if (!rows.length) { $('secTable').innerHTML = '<div class="empty">' + (all.length ? 'No sections match.' : 'No sections yet. Use “+ Add Section”.') + '</div>'; $('secPager').innerHTML = ''; return; }
+  const key = n => String(n || '').trim().toLowerCase();
+  const slice = rows.slice((secPage - 1) * PAGE_SIZE, secPage * PAGE_SIZE);
+  $('secTable').innerHTML = '<table><thead><tr><th>ID</th><th>Section</th><th class="num">Active staff</th><th class="num">Total staff</th><th>Actions</th></tr></thead><tbody>' +
+    slice.map(x => {
+      const mine = staffRows().filter(t => key(t['Section']) === key(x['Section Name']));
+      const act = mine.filter(t => String(t['Status'] || 'Active') !== 'Inactive').length;
+      return '<tr><td class="mono">' + esc(x['Section ID']) + '</td><td>' + esc(x['Section Name']) + '</td><td class="num">' + act + '</td><td class="num">' + mine.length +
+        '</td><td><div class="actions"><button class="btn btn-ghost btn-sm" data-act="edit" data-id="' + esc(x['Section ID']) + '">Rename</button></div></td></tr>';
+    }).join('') + '</tbody></table>';
+  $('secPager').innerHTML = pagerHtml(rows.length, secPage, pages, 'section(s)');
+}
+function sectionModal(id) {
+  const x = id ? ((MASTER.sections || []).filter(r => r['Section ID'] === id)[0]) : null;
+  if (id && !x) return;
+  openModal('<h3>' + (x ? 'Rename section ' + esc(id) : 'Add Section') + '</h3>' +
+    '<div class="field"><label for="mName">Section name</label><input id="mName" type="text" maxlength="60" autocomplete="off" value="' + esc(x ? x['Section Name'] : '') + '">' +
+    (x ? '<div class="hint">A section that already has staff or workflows cannot be renamed.</div>' : '') + '</div>' +
+    '<div class="err" id="mErr"></div>' +
+    '<div class="btns"><button class="btn btn-ghost" id="mCancel">Cancel</button><button class="btn btn-primary" id="mSave">' + (x ? 'Save Changes' : 'Add Section') + '</button></div>');
+  $('mCancel').onclick = closeModal;
+  $('mSave').onclick = async function () {
+    const name = $('mName').value.trim();
+    if (!name) { $('mErr').textContent = 'Section name is required.'; return; }
+    if (x && name === x['Section Name']) { closeModal(); return; }
+    const btn = this, label = btn.textContent;
+    btn.disabled = true; btn.textContent = 'Saving…'; $('mErr').textContent = '';
+    try {
+      if (x) await hr1('updateSection', { sectionId: id, sectionName: name });
+      else await hr1('addSection', { sectionName: name });
+      closeModal(); toast(x ? 'Section updated' : 'Section added');
+      await loadMaster(); renderSections();
+    } catch (e) { $('mErr').textContent = e.message; btn.disabled = false; btn.textContent = label; }
+  };
+  $('mName').focus();
+}
+
+/* ----- Staff ----- */
+async function loadStaff() {
+  fillDeptSelect($('stDept'));
+  $('stTable').innerHTML = '<div class="loading">Loading…</div>'; $('stPager').innerHTML = '';
+  try { await loadMaster(); fillStaffSectionFilter(); renderStaff(); }
+  catch (e) { $('stTable').innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; }
+}
+function fillStaffSectionFilter() {
+  const sel = $('stSection'), keep = sel.value;
+  sel.innerHTML = '<option value="">All sections</option>' + sectionNames().map(n => '<option>' + esc(n) + '</option>').join('');
+  sel.value = sectionNames().indexOf(keep) !== -1 ? keep : '';
+}
+function renderStaff() {
+  const q = $('stSearch').value.trim().toLowerCase(), sec = $('stSection').value, st = $('stStatus').value;
+  const all = staffRows();
+  const rows = all.filter(t => (!sec || String(t['Section']) === sec) && (!st || String(t['Status'] || 'Active') === st) &&
+    (!q || (t['Staff ID'] + ' ' + t['Staff Name'] + ' ' + t['Designation']).toLowerCase().indexOf(q) !== -1));
+  const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+  if (stPage > pages) stPage = pages;
+  if (!rows.length) { $('stTable').innerHTML = '<div class="empty">' + (all.length ? 'No staff match.' : 'No staff yet. Add a section first, then use “+ Add Staff”.') + '</div>'; $('stPager').innerHTML = ''; return; }
+  const slice = rows.slice((stPage - 1) * PAGE_SIZE, stPage * PAGE_SIZE);
+  $('stTable').innerHTML = '<table><thead><tr><th>ID</th><th>Name</th><th>Designation</th><th>Section</th><th>Reporting manager</th><th>Joined</th><th>Status</th><th>Actions</th></tr></thead><tbody>' +
+    slice.map(t => {
+      const s = String(t['Status'] || 'Active');
+      return '<tr><td class="mono">' + esc(t['Staff ID']) + '</td><td>' + esc(t['Staff Name']) + '</td><td>' + esc(t['Designation']) + '</td><td>' + esc(t['Section']) +
+        '</td><td>' + esc(t['Reporting Manager']) + '</td><td>' + esc(dayStr(t['Date of Joining'])) + '</td><td>' + statusBadge(s) +
+        '</td><td><div class="actions"><button class="btn btn-ghost btn-sm" data-act="edit" data-id="' + esc(t['Staff ID']) + '">Edit</button></div></td></tr>';
+    }).join('') + '</tbody></table>';
+  $('stPager').innerHTML = pagerHtml(rows.length, stPage, pages, 'staff');
+}
+function staffModal(id) {
+  const t = id ? (staffRows().filter(r => r['Staff ID'] === id)[0]) : null;
+  if (id && !t) return;
+  const names = sectionNames();
+  if (!names.length) { toast('Add a section to this department first.', true); return; }
+  const cur = t ? String(t['Section']) : names[0];
+  const opts = names.map(n => '<option' + (n === cur ? ' selected' : '') + '>' + esc(n) + '</option>').join('');
+  const dept = DEPTS.filter(d => d.deptId === CUR_DEPT)[0];
+  openModal('<h3>' + (t ? 'Edit staff ' + esc(id) : 'Add staff') + ' · ' + esc(dept ? dept.name : CUR_DEPT) + '</h3>' +
+    '<div class="field"><label for="mName">Staff name</label><input id="mName" type="text" maxlength="80" autocomplete="off" value="' + esc(t ? t['Staff Name'] : '') + '"></div>' +
+    '<div class="field"><label for="mDesig">Designation</label><input id="mDesig" type="text" maxlength="80" autocomplete="off" value="' + esc(t ? t['Designation'] : '') + '"></div>' +
+    '<div class="field"><label for="mSec">Section</label><select id="mSec">' + opts + '</select></div>' +
+    '<div class="field"><label for="mRm">Reporting manager</label><input id="mRm" type="text" maxlength="80" autocomplete="off" value="' + esc(t ? t['Reporting Manager'] : '') + '"></div>' +
+    '<div class="field"><label for="mDoj">Date of joining</label><input id="mDoj" type="date" value="' + esc(t ? dayStr(t['Date of Joining']) : '') + '"></div>' +
+    '<div class="field"><label for="mStat">Status</label><select id="mStat"><option' + (!t || String(t['Status'] || 'Active') !== 'Inactive' ? ' selected' : '') + '>Active</option><option' + (t && String(t['Status']) === 'Inactive' ? ' selected' : '') + '>Inactive</option></select></div>' +
+    '<div class="err" id="mErr"></div>' +
+    '<div class="btns"><button class="btn btn-ghost" id="mCancel">Cancel</button><button class="btn btn-primary" id="mSave">' + (t ? 'Save Changes' : 'Add Staff') + '</button></div>');
+  $('mCancel').onclick = closeModal;
+  $('mSave').onclick = async function () {
+    const f = { 'Staff Name': $('mName').value.trim(), 'Designation': $('mDesig').value.trim(), 'Section': $('mSec').value,
+      'Reporting Manager': $('mRm').value.trim(), 'Date of Joining': $('mDoj').value, 'Status': $('mStat').value };
+    if (!f['Staff Name']) { $('mErr').textContent = 'Staff name is required.'; return; }
+    if (!f['Section']) { $('mErr').textContent = 'Section is required.'; return; }
+    const btn = this, label = btn.textContent;
+    btn.disabled = true; btn.textContent = 'Saving…'; $('mErr').textContent = '';
+    try {
+      if (t) await hr1('updateStaff', { staffId: id, fields: f });
+      else await hr1('addStaff', { staffName: f['Staff Name'], designation: f['Designation'], section: f['Section'],
+        reportingManager: f['Reporting Manager'], doj: f['Date of Joining'], status: f['Status'] });
+      closeModal(); toast(t ? 'Staff updated' : 'Staff added');
+      await loadMaster(); fillStaffSectionFilter(); renderStaff();
+    } catch (e) { $('mErr').textContent = e.message; btn.disabled = false; btn.textContent = label; }
+  };
+  $('mName').focus();
+}
+
+/* ----- User Accounts ----- */
+let UA = [], uaPage = 1;
+async function loadUsers() {
+  fillDeptSelect($('uaDept'));
+  $('uaTable').innerHTML = '<div class="loading">Loading…</div>'; $('uaPager').innerHTML = '';
+  try { UA = await hr1('getLoginAccounts', {}); renderUsers(); }
+  catch (e) { UA = []; $('uaTable').innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; }
+}
+function uaState(r) {
+  if (!r.userId) return 'nologin';
+  if (r.locked) return 'locked';
+  return String(r.status) === 'Inactive' ? 'inactive' : 'active';
+}
+function renderUsers() {
+  const q = $('uaSearch').value.trim().toLowerCase(), f = $('uaFilter').value;
+  const rows = UA.filter(r => (!f || uaState(r) === f) &&
+    (!q || (r.staffId + ' ' + r.staffName + ' ' + r.userId).toLowerCase().indexOf(q) !== -1));
+  const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+  if (uaPage > pages) uaPage = pages;
+  if (!rows.length) { $('uaTable').innerHTML = '<div class="empty">' + (UA.length ? 'No accounts match.' : 'No staff in this department yet. Add staff first.') + '</div>'; $('uaPager').innerHTML = ''; return; }
+  const slice = rows.slice((uaPage - 1) * PAGE_SIZE, uaPage * PAGE_SIZE);
+  $('uaTable').innerHTML = '<table><thead><tr><th>Staff ID</th><th>Name</th><th>Section</th><th>User ID</th><th>Role</th><th>Login</th><th>Actions</th></tr></thead><tbody>' +
+    slice.map(r => {
+      const st = uaState(r), isHR = String(r.role) === 'HR', id = esc(r.userId), sid = esc(r.staffId);
+      let badge;
+      if (st === 'nologin') badge = '<span class="badge warn">No login</span>';
+      else if (st === 'locked') badge = '<span class="badge off">Locked</span>';
+      else if (st === 'inactive') badge = '<span class="badge off">Inactive</span>';
+      else badge = '<span class="badge ok">Active</span>' + (r.mustChangePassword ? ' <span class="badge warn" title="Has not changed the default password yet">Default pwd</span>' : '');
+      let act = '';
+      if (st === 'nologin') {
+        act = String(r.staffStatus) === 'Inactive' ? '<span class="mono">Staff inactive</span>'
+          : '<button class="btn btn-primary btn-sm" data-act="create" data-sid="' + sid + '">Create login</button>';
+      } else if (isHR) {
+        act = '<span class="mono">HR account</span>';
+      } else {
+        act = '<button class="btn btn-ghost btn-sm" data-act="reset" data-uid="' + id + '">Reset password</button>' +
+          (r.locked ? '<button class="btn btn-ok btn-sm" data-act="unlock" data-uid="' + id + '">Unlock</button>' : '') +
+          (st === 'inactive' ? '<button class="btn btn-ok btn-sm" data-act="activate" data-uid="' + id + '">Activate</button>'
+            : '<button class="btn btn-danger btn-sm" data-act="deactivate" data-uid="' + id + '">Deactivate</button>');
+      }
+      return '<tr><td class="mono">' + sid + '</td><td>' + esc(r.staffName) + '</td><td>' + esc(r.section) + '</td><td class="mono">' + id + '</td><td>' + esc(r.role) + '</td><td>' + badge + '</td><td><div class="actions">' + act + '</div></td></tr>';
+    }).join('') + '</tbody></table>';
+  $('uaPager').innerHTML = pagerHtml(rows.length, uaPage, pages, 'account(s)');
+}
+function uaRow(key, val) { return UA.filter(r => r[key] === val)[0]; }
+function passwordResultModal(title, userId, pwd) {
+  openModal('<h3>' + esc(title) + '</h3>' +
+    '<p style="font-size:14px;line-height:1.6">User ID: <strong class="mono">' + esc(userId) + '</strong><br>One-time password: <strong class="mono">' + esc(pwd) + '</strong></p>' +
+    '<p style="font-size:12.5px;color:var(--coffee-500);margin-top:8px">Give these to the person now. They must set their own password at first login.</p>' +
+    '<div class="btns"><button class="btn btn-primary" id="mCancel">Done</button></div>');
+  $('mCancel').onclick = closeModal;
+}
+function createLoginModal(staffId) {
+  const r = uaRow('staffId', staffId); if (!r) return;
+  openModal('<h3>Create login for ' + esc(r.staffName) + '</h3>' +
+    '<div class="field"><label>Staff</label><div class="mono">' + esc(r.staffId) + ' · ' + esc(r.section) + '</div></div>' +
+    '<div class="field"><label for="mRole">Role</label><select id="mRole"><option>Staff</option><option>Manager</option></select>' +
+    '<div class="hint">A Manager can manage only this staff member’s own section.</div></div>' +
+    '<div class="field"><label for="mUid">User ID (optional)</label><input id="mUid" type="text" maxlength="30" autocomplete="off">' +
+    '<div class="hint">3–30 letters, numbers, dot, dash or underscore. Leave blank to generate one. Must be unique across all departments.</div></div>' +
+    '<div class="err" id="mErr"></div>' +
+    '<div class="btns"><button class="btn btn-ghost" id="mCancel">Cancel</button><button class="btn btn-primary" id="mSave">Create login</button></div>');
+  $('mCancel').onclick = closeModal;
+  $('mSave').onclick = async function () {
+    const btn = this; btn.disabled = true; btn.textContent = 'Creating…'; $('mErr').textContent = '';
+    try {
+      const out = await hr1('createLoginAccount', { staffId: staffId, role: $('mRole').value, userId: $('mUid').value.trim() });
+      passwordResultModal('Login created', out.userId, out.defaultPassword);
+      UA = await hr1('getLoginAccounts', {}); renderUsers();
+    } catch (e) { $('mErr').textContent = e.message; btn.disabled = false; btn.textContent = 'Create login'; }
+  };
+}
+function confirmUaModal(title, text, btnLabel, danger, fn) {
+  openModal('<h3>' + esc(title) + '</h3><p style="font-size:14px;line-height:1.5">' + esc(text) + '</p><div class="err" id="mErr"></div>' +
+    '<div class="btns"><button class="btn btn-ghost" id="mCancel">Cancel</button><button class="btn ' + (danger ? 'btn-danger' : 'btn-primary') + '" id="mSave">' + esc(btnLabel) + '</button></div>');
+  $('mCancel').onclick = closeModal;
+  $('mSave').onclick = async function () {
+    const btn = this; btn.disabled = true; $('mErr').textContent = '';
+    try { await fn(); } catch (e) { $('mErr').textContent = e.message; btn.disabled = false; }
+  };
+}
+function userAction(act, userId) {
+  const r = uaRow('userId', userId); if (!r) return;
+  const refresh = async () => { UA = await hr1('getLoginAccounts', {}); renderUsers(); };
+  if (act === 'reset') confirmUaModal('Reset password for ' + r.staffName + '?', 'The password becomes the default password and the person must change it at next login. Any open session of this user is ended.', 'Reset password', true,
+    async () => { const o = await hr1('resetLoginPassword', { userId: userId }); passwordResultModal('Password reset', o.userId, o.defaultPassword); await refresh(); });
+  else if (act === 'unlock') confirmUaModal('Unlock ' + r.userId + '?', 'The failed-login counter is cleared and the user can try again.', 'Unlock', false,
+    async () => { await hr1('unlockLoginAccount', { userId: userId }); closeModal(); toast('Account unlocked'); await refresh(); });
+  else if (act === 'deactivate') confirmUaModal('Deactivate login ' + r.userId + '?', 'This user can no longer log in. No data is deleted; you can activate it again.', 'Deactivate', true,
+    async () => { await hr1('setLoginAccountStatus', { userId: userId, status: 'Inactive' }); closeModal(); toast('Login deactivated'); await refresh(); });
+  else if (act === 'activate') confirmUaModal('Activate login ' + r.userId + '?', 'This user will be able to log in again.', 'Activate', false,
+    async () => { await hr1('setLoginAccountStatus', { userId: userId, status: 'Active' }); closeModal(); toast('Login activated'); await refresh(); });
+}
+
+/* ----- KPI Setup: activities + workflows ----- */
+let KS = { wfs: [], val: null }, wfPage = 1;
+async function loadKpi() {
+  fillDeptSelect($('kpDept'));
+  $('kpSummary').innerHTML = ''; $('actTable').innerHTML = '<div class="loading">Loading…</div>'; $('wfTable').innerHTML = '<div class="loading">Loading…</div>'; $('wfPager').innerHTML = '';
+  try { await reloadKpi(); }
+  catch (e) { $('actTable').innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; $('wfTable').innerHTML = ''; }
+}
+async function reloadKpi() {
+  await loadMaster();
+  const r = await hr1('getWorkflowsFreshWithValidation', {});
+  KS.wfs = r.workflows || []; KS.val = r.validation || { sections: [] };
+  renderKpi();
+}
+function renderKpi() {
+  const secs = (KS.val && KS.val.sections) || [];
+  $('kpSummary').innerHTML = secs.length ? secs.map(x =>
+    '<div class="tile"><div class="n">' + esc(x.total) + '%</div><div class="l">' + esc(x.section) + ' · ' + esc(x.workflowCount) + ' workflows</div>' +
+    '<div style="margin-top:6px">' + (x.valid ? '<span class="badge ok">Total is 100</span>' : '<span class="badge warn">Must total 100</span>') + '</div></div>').join('')
+    : '<div class="empty" style="grid-column:1/-1">No active workflows yet, so there is no weightage to check.</div>';
+  renderActivities(); fillWfActivityFilter(); renderWorkflows();
+}
+function activitiesList() { return (MASTER && MASTER.activities) || []; }
+function renderActivities() {
+  const acts = activitiesList();
+  if (!acts.length) { $('actTable').innerHTML = '<div class="empty">No activities yet. Use “+ Add Activity”.</div>'; return; }
+  $('actTable').innerHTML = '<table><thead><tr><th>ID</th><th>Code</th><th>Activity</th><th class="num">Workflows</th><th>Actions</th></tr></thead><tbody>' +
+    acts.map(a => {
+      const n = KS.wfs.filter(w => w['Activity ID'] === a['Activity ID']).length;
+      return '<tr><td class="mono">' + esc(a['Activity ID']) + '</td><td class="mono">' + esc(a['Activity Code']) + '</td><td>' + esc(a['Activity Name']) + '</td><td class="num">' + n +
+        '</td><td><div class="actions"><button class="btn btn-ghost btn-sm" data-act="rename" data-id="' + esc(a['Activity ID']) + '">Rename</button></div></td></tr>';
+    }).join('') + '</tbody></table>';
+}
+function fillWfActivityFilter() {
+  const sel = $('wfActivity'), keep = sel.value;
+  sel.innerHTML = '<option value="">All activities</option>' + activitiesList().map(a => '<option value="' + esc(a['Activity ID']) + '">' + esc(a['Activity Name']) + '</option>').join('');
+  sel.value = activitiesList().some(a => a['Activity ID'] === keep) ? keep : '';
+}
+function renderWorkflows() {
+  const q = $('wfSearch').value.trim().toLowerCase(), act = $('wfActivity').value, st = $('wfStatus').value;
+  const rows = KS.wfs.filter(w => (!act || w['Activity ID'] === act) && (!st || String(w['Status'] || 'Active') === st) &&
+    (!q || (w['Workflow ID'] + ' ' + w['Workflow Name'] + ' ' + w['KPI Name']).toLowerCase().indexOf(q) !== -1));
+  const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+  if (wfPage > pages) wfPage = pages;
+  if (!rows.length) { $('wfTable').innerHTML = '<div class="empty">' + (KS.wfs.length ? 'No workflows match.' : 'No workflows yet. Add an activity first, then use “+ Add Workflow”.') + '</div>'; $('wfPager').innerHTML = ''; return; }
+  const slice = rows.slice((wfPage - 1) * PAGE_SIZE, wfPage * PAGE_SIZE);
+  $('wfTable').innerHTML = '<table><thead><tr><th>ID</th><th>Activity</th><th>Workflow</th><th>KPI</th><th>Unit</th><th class="num">Target</th><th class="num">Weight %</th><th>Sections</th><th>Team</th><th>Status</th><th>Actions</th></tr></thead><tbody>' +
+    slice.map(w => '<tr><td class="mono">' + esc(w['Workflow ID']) + '</td><td>' + esc(w['Activity Name']) + '</td><td>' + esc(w['Workflow Name']) + '</td><td>' + esc(w['KPI Name']) + '</td><td>' + esc(w['Unit']) +
+      '</td><td class="num">' + (w['Target'] === '' || w['Target'] == null ? '<span class="mono">Not set</span>' : esc(w['Target'])) + '</td><td class="num">' + esc(w['Weightage %']) +
+      '</td><td>' + esc(w['Sections'] || '(Stores only)') + '</td><td>' + (String(w['Team Workflow'] || '').toLowerCase() === 'yes' ? 'Yes' : '') + '</td><td>' + statusBadge(String(w['Status'] || 'Active')) +
+      '</td><td><div class="actions"><button class="btn btn-ghost btn-sm" data-act="edit" data-id="' + esc(w['Workflow ID']) + '">Edit</button></div></td></tr>').join('') + '</tbody></table>';
+  $('wfPager').innerHTML = pagerHtml(rows.length, wfPage, pages, 'workflow(s)');
+}
+function activityModal(id) {
+  const a = id ? activitiesList().filter(x => x['Activity ID'] === id)[0] : null;
+  if (id && !a) return;
+  openModal('<h3>' + (a ? 'Rename activity ' + esc(id) : 'Add Activity') + '</h3>' +
+    (a ? '' : '<div class="field"><label for="mCode">Activity code</label><input id="mCode" type="text" maxlength="20" autocomplete="off"><div class="hint">Short unique code, e.g. PO-CREATE.</div></div>') +
+    '<div class="field"><label for="mName">Activity name</label><input id="mName" type="text" maxlength="80" autocomplete="off" value="' + esc(a ? a['Activity Name'] : '') + '"></div>' +
+    '<div class="err" id="mErr"></div>' +
+    '<div class="btns"><button class="btn btn-ghost" id="mCancel">Cancel</button><button class="btn btn-primary" id="mSave">' + (a ? 'Save Changes' : 'Add Activity') + '</button></div>');
+  $('mCancel').onclick = closeModal;
+  $('mSave').onclick = async function () {
+    const name = $('mName').value.trim(), code = a ? '' : $('mCode').value.trim();
+    if (!name) { $('mErr').textContent = 'Activity name is required.'; return; }
+    if (!a && !code) { $('mErr').textContent = 'Activity code is required.'; return; }
+    if (a && name === a['Activity Name']) { closeModal(); return; }
+    const btn = this, label = btn.textContent; btn.disabled = true; btn.textContent = 'Saving…'; $('mErr').textContent = '';
+    try {
+      if (a) await hr1('updateActivity', { activityId: id, activityName: name });
+      else await hr1('addActivity', { activityName: name, activityCode: code });
+      closeModal(); toast(a ? 'Activity updated' : 'Activity added'); await reloadKpi();
+    } catch (e) { $('mErr').textContent = e.message; btn.disabled = false; btn.textContent = label; }
+  };
+}
+function sectionChecks(raw) {
+  const names = sectionNames(), all = ((MASTER && MASTER.sections) || []);
+  const toks = String(raw || '').split(',').map(x => x.trim().toLowerCase()).filter(Boolean);
+  const isAll = toks.indexOf('all') !== -1;
+  return '<div class="field"><label>Applies to sections</label>' +
+    '<label style="text-transform:none;font-weight:400"><input type="checkbox" id="mSecAll"' + (isAll ? ' checked' : '') + '> All sections</label>' +
+    all.map(x => {
+      const nm = String(x['Section Name']), on = toks.indexOf(nm.toLowerCase()) !== -1 || toks.indexOf(String(x['Section ID']).toLowerCase()) !== -1;
+      return '<label style="text-transform:none;font-weight:400;display:block"><input type="checkbox" class="mSec" value="' + esc(nm) + '"' + (on && !isAll ? ' checked' : '') + '> ' + esc(nm) + '</label>';
+    }).join('') + '</div>';
+}
+function readSectionChecks() {
+  if ($('mSecAll') && $('mSecAll').checked) return 'All';
+  return Array.prototype.slice.call(document.querySelectorAll('.mSec:checked')).map(x => x.value).join(',');
+}
+function workflowModal(id) {
+  const w = id ? KS.wfs.filter(x => x['Workflow ID'] === id)[0] : null;
+  if (id && !w) return;
+  const acts = activitiesList();
+  if (!w && !acts.length) { toast('Add an activity first.', true); return; }
+  if (!sectionNames().length) { toast('Add a section to this department first.', true); return; }
+  const isTeam = w && String(w['Team Workflow'] || '').toLowerCase() === 'yes';
+  const top = w
+    ? '<div class="field"><label>Workflow</label><div>' + esc(w['Workflow ID']) + ' · ' + esc(w['Activity Name']) + ' › ' + esc(w['Workflow Name']) + '</div><div class="hint">KPI: ' + esc(w['KPI Name']) + ' · Unit: ' + esc(w['Unit']) + ' (these cannot be changed)</div></div>'
+    : '<div class="field"><label for="mAct">Activity</label><select id="mAct">' + acts.map(a => '<option value="' + esc(a['Activity ID']) + '">' + esc(a['Activity Name']) + '</option>').join('') + '</select></div>' +
+      '<div class="field"><label for="mWf">Workflow name</label><input id="mWf" type="text" maxlength="100" autocomplete="off"></div>' +
+      '<div class="field"><label for="mKpi">KPI name</label><input id="mKpi" type="text" maxlength="100" autocomplete="off"></div>' +
+      '<div class="field"><label for="mUnit">Unit</label><input id="mUnit" type="text" maxlength="30" autocomplete="off" placeholder="e.g. Nos, Kg, %"></div>';
+  openModal('<h3>' + (w ? 'Edit workflow ' + esc(id) : 'Add Workflow') + '</h3><div style="max-height:62vh;overflow-y:auto;padding-right:4px">' + top +
+    '<div class="field"><label for="mTarget">Target (blank = not set)</label><input id="mTarget" type="number" min="0" step="any" value="' + esc(w && w['Target'] != null ? w['Target'] : '') + '"></div>' +
+    '<div class="field"><label for="mWt">Weightage %</label><input id="mWt" type="number" min="0" max="100" step="any" value="' + esc(w ? w['Weightage %'] : '') + '">' +
+    '<div class="hint">After saving, the Active workflows of each section should total 100.</div></div>' +
+    '<div class="field"><label for="mExp">Expected output</label><input id="mExp" type="text" maxlength="200" autocomplete="off" value="' + esc(w ? w['Expected Output'] : '') + '"></div>' +
+    sectionChecks(w ? w['Sections'] : '') +
+    '<div class="field"><label for="mStat">Status</label><select id="mStat"><option' + (!w || String(w['Status'] || 'Active') !== 'Inactive' ? ' selected' : '') + '>Active</option><option' + (w && String(w['Status']) === 'Inactive' ? ' selected' : '') + '>Inactive</option></select></div>' +
+    '<div class="field"><label style="text-transform:none;font-weight:400"><input type="checkbox" id="mTeam"' + (isTeam ? ' checked' : '') + '> Team (shared) workflow</label></div></div>' +
+    '<div class="err" id="mErr"></div>' +
+    '<div class="btns"><button class="btn btn-ghost" id="mCancel">Cancel</button><button class="btn btn-primary" id="mSave">' + (w ? 'Save Changes' : 'Add Workflow') + '</button></div>');
+  const all = $('mSecAll');
+  if (all) all.onchange = function () { document.querySelectorAll('.mSec').forEach(c => { c.disabled = all.checked; if (all.checked) c.checked = false; }); };
+  if (all && all.checked) document.querySelectorAll('.mSec').forEach(c => { c.disabled = true; });
+  $('mCancel').onclick = closeModal;
+  $('mSave').onclick = async function () {
+    const wt = $('mWt').value.trim(), tg = $('mTarget').value.trim(), sec = readSectionChecks();
+    if (wt === '' || isNaN(Number(wt)) || Number(wt) < 0 || Number(wt) > 100) { $('mErr').textContent = 'Weightage % must be a number between 0 and 100.'; return; }
+    if (tg !== '' && (isNaN(Number(tg)) || Number(tg) < 0)) { $('mErr').textContent = 'Target must be 0 or more, or blank.'; return; }
+    if (!sec && (!w || String(w['Sections'] || '').trim())) { $('mErr').textContent = 'Select at least one section, or “All sections”.'; return; }
+    let args, action;
+    if (w) {
+      action = 'updateWorkflow';
+      const f = { 'Target': tg, 'Weightage %': Number(wt), 'Expected Output': $('mExp').value.trim(), 'Status': $('mStat').value, 'Team Workflow': $('mTeam').checked ? 'Yes' : 'No' };
+      if (sec) f['Sections'] = sec;
+      args = { workflowId: id, fields: f };
+    } else {
+      action = 'addWorkflow';
+      const wn = $('mWf').value.trim(), kn = $('mKpi').value.trim(), un = $('mUnit').value.trim();
+      if (!wn || !kn || !un) { $('mErr').textContent = 'Workflow name, KPI name and unit are required.'; return; }
+      args = { activityId: $('mAct').value, workflowName: wn, kpiName: kn, unit: un, target: tg, weightage: Number(wt),
+        expectedOutput: $('mExp').value.trim(), status: $('mStat').value, sections: sec, teamWorkflow: $('mTeam').checked };
+    }
+    const btn = this, label = btn.textContent; btn.disabled = true; btn.textContent = 'Saving…'; $('mErr').textContent = '';
+    try { await hr1(action, args); closeModal(); toast(w ? 'Workflow updated' : 'Workflow added'); await reloadKpi(); }
+    catch (e) { $('mErr').textContent = e.message; btn.disabled = false; btn.textContent = label; }
+  };
+}
+
+/* ----- Audit Logs (read-only) ----- */
+let AUD = [], auPage = 1, auTotal = 0;
+const AU_PAGE = 15;
+function fillAuditSource() {
+  const sel = $('auSource'), keep = sel.value;
+  sel.innerHTML = '<option value="central">Central (HR1 administration)</option>' +
+    DEPTS.map(d => '<option value="' + esc(d.deptId) + '"' + (d.status === 'Active' ? '' : ' disabled') + '>' + esc(d.name) + ' (' + esc(d.deptId) + ')' + (d.status === 'Active' ? '' : ' – inactive') + '</option>').join('');
+  sel.value = Array.prototype.some.call(sel.options, o => o.value === keep && !o.disabled) ? keep : 'central';
+}
+async function loadAudit() {
+  fillAuditSource();
+  $('auTable').innerHTML = '<div class="loading">Loading…</div>'; $('auPager').innerHTML = '';
+  try {
+    const r = await callApi('hr1ListAudit', { source: $('auSource').value, limit: Number($('auLimit').value) });
+    AUD = r.rows || []; auTotal = r.total || 0; auPage = 1;
+    const acts = Array.from(new Set(AUD.map(x => x.action))).sort(), keep = $('auAction').value;
+    $('auAction').innerHTML = '<option value="">All actions</option>' + acts.map(a => '<option>' + esc(a) + '</option>').join('');
+    $('auAction').value = acts.indexOf(keep) !== -1 ? keep : '';
+    renderAudit();
+  } catch (e) { AUD = []; $('auTable').innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; }
+}
+function renderAudit() {
+  const q = $('auSearch').value.trim().toLowerCase(), act = $('auAction').value;
+  const rows = AUD.filter(x => (!act || x.action === act) && (!q || (x.user + ' ' + x.action + ' ' + x.details + ' ' + x.dept).toLowerCase().indexOf(q) !== -1));
+  const pages = Math.max(1, Math.ceil(rows.length / AU_PAGE));
+  if (auPage > pages) auPage = pages;
+  if (!rows.length) { $('auTable').innerHTML = '<div class="empty">' + (AUD.length ? 'No entries match.' : 'No log entries.') + '</div>'; $('auPager').innerHTML = ''; return; }
+  const slice = rows.slice((auPage - 1) * AU_PAGE, auPage * AU_PAGE);
+  $('auTable').innerHTML = '<table><thead><tr><th>Time</th><th>User</th><th>Action</th><th>Department</th><th>Details</th></tr></thead><tbody>' +
+    slice.map(x => '<tr><td style="white-space:nowrap">' + esc(fmtDate(x.time)) + '</td><td class="mono">' + esc(x.user) + '</td><td class="mono">' + esc(x.action) + '</td><td class="mono">' + esc(x.dept) + '</td><td>' + esc(x.details) + '</td></tr>').join('') + '</tbody></table>';
+  $('auPager').innerHTML = pagerHtml(rows.length, auPage, pages, 'entries (of ' + auTotal + ' in the log)');
+}
+
+/* ----- HR Appraisal (read-only) ----- */
+let AP = { tab: 'score', score: [] };
+const AP_COLS = [['Att.(15)', 'attendance'], ['Leave(8)', 'leaveManagement'], ['Perm.(7)', 'permissionHours'], ['Late(8)', 'lateComing'], ['Early(7)', 'earlyLeaving'],
+  ['Shift(10)', 'shiftCompliance'], ['Disc.(10)', 'discipline'], ['Policy(10)', 'policyCompliance'], ['Behav.(10)', 'behaviour'], ['Train(10)', 'training'], ['Remarks(5)', 'hrRemarks']];
+function apNum(v) { return (v === '' || v == null || isNaN(Number(v))) ? '' : String(Math.round(Number(v) * 100) / 100); }
+function apDefaults() {
+  const d = new Date(), z = n => (n < 10 ? '0' : '') + n, mon = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  if (!$('apPeriod').value) $('apPeriod').value = mon[d.getMonth()] + '-' + d.getFullYear();
+  if (!$('apFrom').value) $('apFrom').value = d.getFullYear() + '-' + z(d.getMonth() + 1) + '-01';
+  if (!$('apTo').value) $('apTo').value = d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate());
+}
+async function loadAppr() {
+  fillDeptSelect($('apDept')); apDefaults();
+  $('apNotes').innerHTML = '';
+  try { await loadMaster(); fillApSections(); } catch (e) { $('apBody').innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; }
+}
+function fillApSections() {
+  const sel = $('apSection'), keep = sel.value;
+  sel.innerHTML = '<option value="">-- Select Section --</option>' + sectionNames().map(n => '<option>' + esc(n) + '</option>').join('');
+  sel.value = sectionNames().indexOf(keep) !== -1 ? keep : '';
+}
+function apParams() {
+  return { periodLabel: $('apPeriod').value.trim(), from: $('apFrom').value, to: $('apTo').value, section: $('apSection').value };
+}
+function apNeed(needDates) {
+  const p = apParams();
+  if (!p.section) { toast('Select a section first.', true); return null; }
+  if (needDates !== false && (!p.periodLabel || !p.from || !p.to)) { toast('Enter period label, From and To.', true); return null; }
+  return p;
+}
+function apSetTab(t) {
+  AP.tab = t;
+  document.querySelectorAll('#apTabs button').forEach(b => { b.className = 'btn btn-sm ' + (b.dataset.tab === t ? 'btn-primary' : 'btn-ghost'); });
+  apRender();
+}
+async function apRender() {
+  const body = $('apBody');
+  const t = AP.tab;
+  if (t === 'score') { await apScore(); return; }
+  if (t === 'recog') { await apRecog(); return; }
+  if (t === 'memo') { await apMemos(); return; }
+  if (t === 'manual') { await apManual(); return; }
+  if (t === 'training') { await apTraining(); return; }
+  if (t === 'swork') { await apSwork(); return; }
+  const p = apNeed(t === 'trend' ? false : true); if (!p) return;
+  body.innerHTML = '<div class="loading">Loading…</div>';
+  try {
+    if (t === 'summary') {
+      const s = await hr1('getHRManagementSummary', p);
+      const list = (title, arr, withWeak) => '<div class="tile" style="min-width:230px"><div class="l" style="margin:0 0 8px">' + esc(title) + ' (' + arr.length + ')</div>' +
+        (arr.length ? '<ul style="list-style:none;font-size:13px">' + arr.map(r => '<li style="display:flex;justify-content:space-between;gap:8px;margin-bottom:4px"><span>' + esc(r.staffName) +
+          (withWeak ? '<br>' + (r.weakAreas || (r.memos || []).map(m => m.type) || []).map(w => '<span class="badge warn">' + esc(w) + '</span>').join(' ') : '') + '</span><strong>' + esc(apNum(r.finalScore)) + '</strong></li>').join('') + '</ul>' : '<div class="mono">None</div>') + '</div>';
+      body.innerHTML = '<div class="tiles">' + list('Top performers', s.topPerformers) + list('Needing improvement', s.needingImprovement) + list('Eligible for promotion', s.eligibleForPromotion) +
+        list('Recommended for increment', s.recommendedForIncrement) + list('Recommended for training', s.recommendedForTraining, true) + list('Disciplinary concerns', s.disciplinaryConcerns, true) + '</div>';
+    } else if (t === 'dash') {
+      const d = await hr1('getHRDashboard', p);
+      body.innerHTML = '<div class="tiles">' + tile(apNum(d.overallAverage), 'Overall average') + tile(d.staffRanking.length, 'Staff ranked') + tile(d.monthlyTrend.length, 'Snapshots saved') + '</div>' +
+        '<h3 style="font-size:14px;margin:6px 0">Staff ranking</h3>' +
+        (d.staffRanking.length ? '<table><thead><tr><th>Rank</th><th>Staff</th><th>Department</th><th class="num">Final score</th><th>Rating</th></tr></thead><tbody>' +
+          d.staffRanking.map(r => '<tr><td>#' + esc(r.rank) + '</td><td>' + esc(r.staffName) + '</td><td>' + esc(r.department) + '</td><td class="num">' + esc(apNum(r.finalScore)) + '</td><td>' + esc(r.rating) + '</td></tr>').join('') + '</tbody></table>' : '<div class="empty">No data.</div>') +
+        '<h3 style="font-size:14px;margin:14px 0 6px">Bonus and memo impact</h3>' +
+        (d.bonusMemoImpact.length ? '<table><thead><tr><th>Staff</th><th class="num">Bonus</th><th class="num">Memo deduction</th></tr></thead><tbody>' +
+          d.bonusMemoImpact.map(r => '<tr><td>' + esc(r.staffName) + '</td><td class="num">' + esc(r.bonusMarks) + '</td><td class="num">' + esc(r.memoDeduction) + '</td></tr>').join('') + '</tbody></table>' : '<div class="empty">No data.</div>') +
+        '<h3 style="font-size:14px;margin:14px 0 6px">Monthly trend (saved snapshots)</h3>' +
+        (d.monthlyTrend.length ? '<table><thead><tr><th>Period</th><th class="num">Average score</th></tr></thead><tbody>' +
+          d.monthlyTrend.map(r => '<tr><td>' + esc(r.period) + '</td><td class="num">' + esc(apNum(r.averageScore)) + '</td></tr>').join('') + '</tbody></table>' : '<div class="empty">No snapshots saved yet.</div>');
+    } else if (t === 'trend') {
+      const d = await hr1('getGradeTrendReport', { section: p.section, months: 3 });
+      const hl = a => (a && a.length) ? a.map(esc).join(', ') : '-';
+      const cell = m => m ? esc(m.score) + ' <b>' + esc(m.grade) + '</b>' : '<span class="mono">-</span>';
+      body.innerHTML = (d.note ? '<p style="font-size:12.5px;color:var(--coffee-500);margin-bottom:8px">' + esc(d.note) + '</p>' : '') +
+        (d.periods.length ? '<p style="font-size:13px;line-height:1.7"><b>Consistent top:</b> ' + hl(d.highlights.consistentTop) + '<br><b>Declining:</b> ' + hl(d.highlights.declining) + '<br><b>Need attention:</b> ' + hl(d.highlights.needAttention) + '</p>' +
+          '<table><thead><tr><th>Staff</th>' + d.periods.map(x => '<th>' + esc(x) + '</th>').join('') + '<th>Average</th><th>Change</th><th>Trend</th></tr></thead><tbody>' +
+          d.rows.map(r => '<tr><td>' + esc(r.staffName) + '</td>' + r.months.map(m => '<td>' + cell(m) + '</td>').join('') + '<td>' + esc(r.average) + ' <b>' + esc(r.averageGrade) + '</b></td><td>' + esc(r.change === '' ? '-' : r.change) + '</td><td>' + esc(r.trend) + '</td></tr>').join('') + '</tbody></table>'
+          : '<div class="empty">No completed-month snapshots for this section yet.</div>');
+    } else if (t === 'formula') {
+      const r = await hr1('getFormulaVerification', p);
+      body.innerHTML = '<p style="margin-bottom:8px"><strong>Overall: ' + esc(r.overall) + '</strong></p><table><thead><tr><th>Check</th><th>Expected</th><th>Actual</th><th>Status</th></tr></thead><tbody>' +
+        r.rows.map(x => '<tr><td>' + esc(x.check) + '</td><td>' + esc(x.expected) + '</td><td>' + esc(x.actual) + '</td><td><span class="badge ' + (x.status === 'PASS' ? 'ok' : x.status === 'WARNING' ? 'warn' : 'off') + '">' + esc(x.status) + '</span></td></tr>').join('') + '</tbody></table>';
+    }
+  } catch (e) { body.innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; }
+}
+async function apScore() {
+  const p = apNeed(); if (!p) return;
+  $('apBody').innerHTML = '<div class="loading">Loading…</div>'; $('apNotes').innerHTML = '';
+  try {
+    AP.score = await hr1('getFullAppraisal', p);
+    if (!AP.score.length) { $('apBody').innerHTML = '<div class="empty">No active staff data for this section.</div>'; return; }
+    $('apBody').innerHTML = '<table><thead><tr><th>Employee</th>' + AP_COLS.map(c => '<th class="num">' + esc(c[0]) + '</th>').join('') +
+      '<th class="num">HR(100)</th><th class="num">Bonus</th><th class="num">Memo</th><th class="num">HR final</th><th class="num">KPI %</th><th class="num">Final</th><th>Grade</th><th>Rating</th></tr></thead><tbody>' +
+      AP.score.map(a => a.hrPending
+        ? '<tr><td>' + esc(a.staffName) + '</td><td colspan="' + (AP_COLS.length + 8) + '" style="color:#8a6d1d;background:#fff8e1">Pending: ' + (a.hrRatingPending ? 'HR rating not entered yet (manual scores).' : 'attendance not verified yet.') + '</td></tr>'
+        : '<tr><td>' + esc(a.staffName) + '</td>' + AP_COLS.map(c => '<td class="num">' + esc(apNum((a.criteria || {})[c[1]])) + '</td>').join('') +
+          '<td class="num">' + esc(apNum(a.hrScore)) + '</td><td class="num">' + (a.bonusMarks ? '+' + esc(a.bonusMarks) : '-') + '</td><td class="num">' + (a.memoDeduction ? '-' + esc(a.memoDeduction) : '-') +
+          '</td><td class="num">' + esc(apNum(a.hrFinalScore)) + '</td><td class="num">' + esc(apNum(a.storesKpiPct)) + '</td><td class="num"><strong>' + esc(apNum(a.combinedFinalScore)) + '</strong></td><td>' + esc(a.grade) + '</td><td>' + esc(a.finalRating) + '</td></tr>').join('') + '</tbody></table>';
+    try {
+      const g = await hr1('getAttendanceGapReport', { from: p.from, to: p.to, section: p.section });
+      const bad = (g.staff || []).filter(r => r.unmarkedDays > 0);
+      if (bad.length) $('apNotes').innerHTML = '<div style="margin-top:8px;padding:10px 12px;border:1px solid #e0a800;background:#fff8e1;border-radius:8px;font-size:13px"><strong>Attendance not marked on some working days (advisory):</strong><ul style="margin:6px 0 0 18px">' +
+        bad.map(r => '<li>' + esc(r.staffName) + ': ' + esc(r.unmarkedDays) + ' day(s)</li>').join('') + '</ul></div>';
+    } catch (e) { /* advisory only */ }
+  } catch (e) { $('apBody').innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; }
+}
+async function apPending() {
+  const p = apNeed(false); if (!p) return;
+  if (!p.periodLabel) { toast('Enter the period label.', true); return; }
+  try {
+    const list = await hr1('getHRReviewPendingList', { periodLabel: p.periodLabel, section: p.section });
+    $('apNotes').innerHTML = list.length
+      ? '<div style="margin-top:8px;padding:10px 12px;border-left:3px solid var(--warn);background:#fff8e1;border-radius:8px;font-size:13px"><strong>Manual HR scores not entered yet (' + list.length + '):</strong><br>' + list.map(s => '<span class="badge warn">' + esc(s.staffId) + ' · ' + esc(s.staffName) + '</span>').join(' ') + '</div>'
+      : '<div style="margin-top:8px;font-size:13px;color:var(--ok)">All active staff of this section have manual HR scores for this period.</div>';
+  } catch (e) { toast(e.message, true); }
+}
+function apExport() {
+  if (!AP.score.length) { toast('Run the appraisal first.', true); return; }
+  const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+  const head = ['Employee', 'Designation'].concat(AP_COLS.map(c => c[0]), ['HR(100)', 'Bonus', 'Memo', 'HR Final', 'KPI %', 'Final Score', 'Grade', 'Rating']);
+  const rows = AP.score.map(a => [a.staffName, a.designation].concat(AP_COLS.map(c => (a.criteria || {})[c[1]]),
+    [a.hrPending ? 'Pending' : a.hrScore, a.bonusMarks, a.memoDeduction, a.hrPending ? 'Pending' : a.hrFinalScore, a.storesKpiPct, a.hrPending ? 'Pending' : a.combinedFinalScore, a.grade, a.hrPending ? 'Pending' : a.finalRating]));
+  const csv = '﻿' + [head].concat(rows).map(r => r.map(q).join(',')).join('\r\n');
+  const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  const a = document.createElement('a'); a.href = url; a.download = 'HR_Appraisal_' + $('apSection').value + '_' + $('apPeriod').value + '.csv'; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+}
+
+/* ---------------- wiring ---------------- */
+$('loginBtn').onclick = doLogin;
+$('loginPassword').addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
+$('loginUserId').addEventListener('keydown', e => { if (e.key === 'Enter') $('loginPassword').focus(); });
+$('logoutBtn').onclick = logout;
+document.querySelectorAll('.side button').forEach(b => b.onclick = () => showPage(b.dataset.page));
+$('dashRefresh').onclick = loadDashboard;
+$('depAdd').onclick = addDepartmentModal;
+$('depSearch').oninput = () => { depPage = 1; renderDepartments(); };
+$('depStatus').onchange = () => { depPage = 1; renderDepartments(); };
+$('depCheck').onclick = async function () {
+  this.disabled = true; this.textContent = 'Checking…';
+  try { DEPTS = await callApi('hr1CheckDatabases', {}); renderDepartments(); toast('Database check finished'); }
+  catch (e) { toast(e.message, true); }
+  finally { this.disabled = false; this.textContent = 'Check databases'; }
+};
+$('depTable').addEventListener('click', function (ev) {
+  const b = ev.target.closest('button[data-act]'); if (!b) return;
+  const id = b.dataset.id, act = b.dataset.act;
+  if (act === 'edit') editDepartmentModal(id);
+  else if (act === 'deactivate') setStatusModal(id, 'Inactive');
+  else if (act === 'activate') setStatusModal(id, 'Active');
+});
+function onDeptChange(sel, loader) { CUR_DEPT = sel.value; secPage = 1; stPage = 1; loader(); }
+$('secDept').onchange = function () { onDeptChange(this, loadSections); };
+$('stDept').onchange = function () { onDeptChange(this, loadStaff); };
+$('secSearch').oninput = () => { secPage = 1; renderSections(); };
+$('secAdd').onclick = () => { if (MASTER) sectionModal(null); };
+$('secTable').addEventListener('click', ev => { const b = ev.target.closest('button[data-act]'); if (b) sectionModal(b.dataset.id); });
+$('secPager').addEventListener('click', ev => { const b = ev.target.closest('button[data-pg]'); if (!b) return; secPage += b.dataset.pg === 'next' ? 1 : -1; renderSections(); });
+$('stSearch').oninput = () => { stPage = 1; renderStaff(); };
+$('stSection').onchange = () => { stPage = 1; renderStaff(); };
+$('stStatus').onchange = () => { stPage = 1; renderStaff(); };
+$('stAdd').onclick = () => { if (MASTER) staffModal(null); };
+$('stTable').addEventListener('click', ev => { const b = ev.target.closest('button[data-act]'); if (b) staffModal(b.dataset.id); });
+$('stPager').addEventListener('click', ev => { const b = ev.target.closest('button[data-pg]'); if (!b) return; stPage += b.dataset.pg === 'next' ? 1 : -1; renderStaff(); });
+$('uaDept').onchange = function () { CUR_DEPT = this.value; uaPage = 1; loadUsers(); };
+$('uaSearch').oninput = () => { uaPage = 1; renderUsers(); };
+$('uaFilter').onchange = () => { uaPage = 1; renderUsers(); };
+$('uaTable').addEventListener('click', ev => {
+  const b = ev.target.closest('button[data-act]'); if (!b) return;
+  if (b.dataset.act === 'create') createLoginModal(b.dataset.sid); else userAction(b.dataset.act, b.dataset.uid);
+});
+$('uaPager').addEventListener('click', ev => { const b = ev.target.closest('button[data-pg]'); if (!b) return; uaPage += b.dataset.pg === 'next' ? 1 : -1; renderUsers(); });
+$('kpDept').onchange = function () { CUR_DEPT = this.value; wfPage = 1; loadKpi(); };
+$('kpRefresh').onclick = loadKpi;
+$('actAdd').onclick = () => { if (MASTER) activityModal(null); };
+$('actTable').addEventListener('click', ev => { const b = ev.target.closest('button[data-act]'); if (b) activityModal(b.dataset.id); });
+$('wfAdd').onclick = () => { if (MASTER) workflowModal(null); };
+$('wfSearch').oninput = () => { wfPage = 1; renderWorkflows(); };
+$('wfActivity').onchange = () => { wfPage = 1; renderWorkflows(); };
+$('wfStatus').onchange = () => { wfPage = 1; renderWorkflows(); };
+$('wfTable').addEventListener('click', ev => { const b = ev.target.closest('button[data-act]'); if (b) workflowModal(b.dataset.id); });
+$('wfPager').addEventListener('click', ev => { const b = ev.target.closest('button[data-pg]'); if (!b) return; wfPage += b.dataset.pg === 'next' ? 1 : -1; renderWorkflows(); });
+$('auSource').onchange = loadAudit; $('auLimit').onchange = loadAudit; $('auRefresh').onclick = loadAudit;
+$('auSearch').oninput = () => { auPage = 1; renderAudit(); };
+$('auAction').onchange = () => { auPage = 1; renderAudit(); };
+$('auPager').addEventListener('click', ev => { const b = ev.target.closest('button[data-pg]'); if (!b) return; auPage += b.dataset.pg === 'next' ? 1 : -1; renderAudit(); });
+$('apDept').onchange = function () { CUR_DEPT = this.value; AP.score = []; $('apNotes').innerHTML = ''; $('apBody').innerHTML = '<div class="empty">Choose a section and period, then press Run Appraisal.</div>'; loadAppr(); };
+$('apRun').onclick = () => apSetTab('score');
+$('apFrom').onchange = function () {
+  // keep the period label in step with the month of the From date (same label style as the main app: Oct-2026)
+  const m = /^(\d{4})-(\d{2})-/.exec(this.value);
+  if (m) $('apPeriod').value = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][Number(m[2]) - 1] + '-' + m[1];
+};
+
+/* ---- HR Appraisal: snapshot actions (phase 2-A) ---- */
+function apSnapBadge(s) {
+  const cls = s.status === 'Approved' ? 'ok' : (s.status === 'None' ? '' : 'warn');
+  return '<span class="badge ' + cls + '">' + esc(s.status === 'None' ? 'No snapshot saved' : s.status) + '</span> ' +
+    esc(s.section) + ' · ' + esc(s.periodLabel) + (s.staffCount ? ' · ' + s.staffCount + ' staff' : '') +
+    (s.status === 'Approved' && s.lockedBy ? ' · locked by ' + esc(s.lockedBy) : '');
+}
+async function apStatus(quiet) {
+  const p = apNeed(false); if (!p) return null;
+  if (!p.periodLabel) { toast('Enter the period label.', true); return null; }
+  try {
+    const s = await hr1('getSnapshotStatus', { periodLabel: p.periodLabel, section: p.section });
+    $('apSnap').innerHTML = apSnapBadge(s);
+    return s;
+  } catch (e) { if (!quiet) toast(e.message, true); return null; }
+}
+function apConfirm(title, bodyHtml, okLabel, run, needReason) {
+  openModal('<h3>' + esc(title) + '</h3><div style="font-size:14px;margin-bottom:10px">' + bodyHtml + '</div>' +
+    (needReason ? '<div class="field"><label for="apReason">' + esc(needReason) + '</label><textarea id="apReason" rows="3" style="width:100%"></textarea></div>' : '') +
+    '<div class="err" id="mErr"></div>' +
+    '<div class="btns"><button class="btn btn-ghost" id="mCancel">Cancel</button><button class="btn btn-primary" id="mOk">' + esc(okLabel) + '</button></div>');
+  $('mCancel').onclick = closeModal;
+  $('mOk').onclick = async function () {
+    const reason = needReason ? $('apReason').value.trim() : '';
+    if (needReason && !reason) { $('mErr').textContent = 'A reason is required.'; return; }
+    this.disabled = true; this.textContent = 'Please wait…'; $('mErr').textContent = '';
+    try { await run(reason); closeModal(); }
+    catch (e) { $('mErr').textContent = e.message; this.disabled = false; this.textContent = okLabel; }
+  };
+}
+function apSnapSummary(p) {
+  return '<strong>' + esc($('apDept').selectedOptions[0].text) + '</strong> · Section <strong>' + esc(p.section) + '</strong> · Period <strong>' + esc(p.periodLabel) + '</strong>';
+}
+function apSave() {
+  const p = apNeed(true); if (!p) return;
+  apConfirm('Save Snapshot', apSnapSummary(p) + '<br><br>This saves the current appraisal result of this section for this period. An older <em>unlocked</em> snapshot of the same period is replaced. Staff whose attendance is not fully verified are skipped.', 'Save Snapshot', async () => {
+    const r = await hr1('saveAppraisalSnapshot', p);
+    closeModal();
+    const sk = (r.skippedPending || []).length;
+    if (!r.staffCount) toast('Nothing saved: all ' + sk + ' staff skipped because attendance is not fully verified.', true);
+    else toast('Snapshot saved: ' + r.staffCount + ' staff' + (sk ? ' · skipped ' + sk + ' (attendance not verified)' : ''));
+    apStatus(true);
+  });
+}
+function apLock(override) {
+  const p = apNeed(true); if (!p) return;
+  const needReason = override ? 'Override reason (mandatory – recorded in audit log)' : null;
+  apConfirm('Approve & Lock', apSnapSummary(p) + '<br><br>After locking, this period cannot be re-saved until it is re-opened with a reason.' +
+    (override ? '<br><br><span style="color:var(--danger)">' + esc(override) + '</span>' : ''), override ? 'Lock with override' : 'Approve & Lock', async (reason) => {
+    const a = Object.assign({}, p); if (reason) a.overrideReason = reason;
+    try {
+      const r = await hr1('lockAppraisalSnapshot', a);
+      closeModal(); toast('Locked: ' + r.staffCount + ' staff');
+      apStatus(true);
+    } catch (e) {
+      if (/^LOCK_BLOCKED/.test(e.message)) { closeModal(); setTimeout(() => apLock(e.message.replace(/^LOCK_BLOCKED:\s*/, '')), 0); return; }
+      throw e;
+    }
+  }, needReason);
+}
+function apReopen() {
+  const p = apNeed(false); if (!p) return;
+  if (!p.periodLabel) { toast('Enter the period label.', true); return; }
+  apConfirm('Re-open for Revision', apSnapSummary(p) + '<br><br>This removes the Approved lock so the period can be recalculated and saved again. The action is recorded in the audit log.', 'Re-open', async (reason) => {
+    await hr1('reopenAppraisalSnapshot', { periodLabel: p.periodLabel, section: p.section, reason: reason });
+    closeModal(); toast('Period re-opened'); apStatus(true);
+  }, 'Reason for re-opening (mandatory)');
+}
+
+/* ---- HR Appraisal: Recognition + Memos (phase 2-B) ---- */
+const REC_TYPES = ['Employee of the Month', 'Appreciation Letter', 'Special Appreciation', 'Outstanding Achievement', 'Management Recognition'];
+const MEMO_TYPES = ['Verbal Warning', 'Written Warning', 'Final Warning', 'Disciplinary Memo'];
+const MEMO_CATS = ['Late Coming', 'Poor Performance', 'Absenteeism', 'Safety Violation', 'Process Violation', 'Misconduct', 'Quality Issue', 'Customer Complaint', 'Others'];
+const MEMO_DECISIONS = ['Reply Accepted / Satisfactory', 'Warning Only / No Penalty', 'Memo Closed / No Action', 'Memo Withdrawn / Cancelled', 'Penalty Confirmed', 'Deduction Adjusted'];
+function apSecStaff(section) {
+  const key = x => String(x || 'Stores').trim().toLowerCase();
+  return staffRows().filter(s => key(s['Section']) === key(section) && String(s['Status'] || 'Active') === 'Active');
+}
+function apStaffOptions(section) {
+  return apSecStaff(section).map(s => '<option value="' + esc(s['Staff ID']) + '">' + esc(s['Staff ID']) + ' · ' + esc(s['Staff Name']) + '</option>').join('');
+}
+function apSecIds(section) { return apSecStaff(section).map(s => s['Staff ID']); }
+function apPeriodNeed() {
+  const p = apParams();
+  if (!p.section) { toast('Select a section first.', true); return null; }
+  if (!p.periodLabel) { toast('Enter the period label.', true); return null; }
+  return p;
+}
+async function apRecog() {
+  const p = apPeriodNeed(); if (!p) return;
+  const body = $('apBody'); body.innerHTML = '<div class="loading">Loading…</div>';
+  try {
+    const ids = apSecIds(p.section);
+    const rows = (await hr1('getRecognitions', { periodLabel: p.periodLabel })).filter(r => ids.indexOf(r['Staff ID']) !== -1);
+    body.innerHTML = '<div class="toolbar"><button class="btn btn-primary btn-sm" id="rcAdd">+ Add Recognition</button></div>' +
+      (rows.length ? '<table><thead><tr><th>ID</th><th>Staff</th><th>Type</th><th>Marks</th><th>Reason</th><th>Awarded By</th><th></th></tr></thead><tbody>' +
+        rows.map(r => '<tr><td class="mono">' + esc(r['Recognition ID']) + '</td><td>' + esc(r['Staff ID']) + ' · ' + esc(r['Staff Name']) + '</td><td>' + esc(r['Type']) + '</td><td>+' + esc(r['Bonus Marks']) +
+          '</td><td>' + esc(r['Reason']) + '</td><td>' + esc(r['Awarded By']) + '</td><td><button class="btn btn-ghost btn-sm" data-rcdel="' + esc(r['Recognition ID']) + '">Delete</button></td></tr>').join('') + '</tbody></table>'
+        : '<div class="empty">No recognition recorded for this section and period.</div>');
+    $('rcAdd').onclick = () => apRecogModal(p);
+    body.querySelectorAll('[data-rcdel]').forEach(b => b.onclick = () => {
+      const id = b.dataset.rcdel;
+      apConfirm('Delete Recognition', 'Delete recognition <strong>' + esc(id) + '</strong>? The bonus marks will be removed from the appraisal.', 'Delete', async () => {
+        await hr1('deleteRecognition', { recognitionId: id }); toast('Recognition deleted'); apRecog();
+      });
+    });
+  } catch (e) { body.innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; }
+}
+function apRecogModal(p) {
+  openModal('<h3>Add Recognition</h3>' + '<div style="font-size:13px;margin-bottom:8px">' + apSnapSummary(p) + '</div>' +
+    '<div class="field"><label>Staff</label><select id="rcStaff">' + apStaffOptions(p.section) + '</select></div>' +
+    '<div class="field"><label>Type</label><select id="rcType">' + REC_TYPES.map(t => '<option>' + esc(t) + '</option>').join('') + '</select></div>' +
+    '<div class="field" id="rcMarksF" style="display:none"><label>Bonus marks (2 to 5)</label><input id="rcMarks" type="number" min="2" max="5" step="0.5" value="3"></div>' +
+    '<div class="field"><label>Reason (required)</label><textarea id="rcReason" rows="3" style="width:100%"></textarea></div>' +
+    '<div class="err" id="mErr"></div><div class="btns"><button class="btn btn-ghost" id="mCancel">Cancel</button><button class="btn btn-primary" id="mOk">Add</button></div>');
+  $('rcType').onchange = () => { $('rcMarksF').style.display = $('rcType').value === 'Special Appreciation' ? '' : 'none'; };
+  $('mCancel').onclick = closeModal;
+  $('mOk').onclick = async function () {
+    const reason = $('rcReason').value.trim();
+    if (!$('rcStaff').value) { $('mErr').textContent = 'Select a staff member.'; return; }
+    if (!reason) { $('mErr').textContent = 'A reason is required.'; return; }
+    this.disabled = true; this.textContent = 'Please wait…'; $('mErr').textContent = '';
+    try {
+      const a = { staffId: $('rcStaff').value, periodLabel: p.periodLabel, type: $('rcType').value, reason: reason };
+      if (a.type === 'Special Appreciation') a.bonusMarks = Number($('rcMarks').value);
+      const r = await hr1('addRecognition', a);
+      closeModal(); toast('Recognition ' + r.recognitionId + ' added (+' + r.bonusMarks + ')'); apRecog();
+    } catch (e) { $('mErr').textContent = e.message; this.disabled = false; this.textContent = 'Add'; }
+  };
+}
+async function apMemos() {
+  const p = apPeriodNeed(); if (!p) return;
+  const body = $('apBody'); body.innerHTML = '<div class="loading">Loading…</div>';
+  try {
+    const ids = apSecIds(p.section);
+    const rows = (await hr1('getDisciplinaryActions', { periodLabel: p.periodLabel })).filter(r => ids.indexOf(r['Staff ID']) !== -1);
+    body.innerHTML = '<div class="toolbar"><button class="btn btn-primary btn-sm" id="mmAdd">+ Issue Memo</button></div>' +
+      (rows.length ? '<table><thead><tr><th>ID</th><th>Staff</th><th>Type</th><th>Category</th><th>Proposed</th><th>Status</th><th>Decision</th><th>Effective</th><th></th></tr></thead><tbody>' +
+        rows.map(r => '<tr><td class="mono">' + esc(r['Memo ID']) + '</td><td>' + esc(r['Staff ID']) + ' · ' + esc(r['Staff Name']) + '</td><td>' + esc(r['Type']) + '</td><td>' + esc(r['Category']) +
+          '</td><td>-' + esc(r.originalDeduction) + '</td><td>' + esc(r.memoStatus) + '</td><td>' + esc(r.hrDecision) + '</td><td>-' + esc(r.effectiveDeduction) +
+          '</td><td><div class="actions"><button class="btn btn-ghost btn-sm" data-mmview="' + esc(r['Memo ID']) + '">View / Decide</button>' +
+          (r['Status'] === 'Closed' ? '' : '<button class="btn btn-ghost btn-sm" data-mmdel="' + esc(r['Memo ID']) + '">Delete</button>') + '</div></td></tr>').join('') + '</tbody></table>'
+        : '<div class="empty">No memos for this section and period.</div>');
+    $('mmAdd').onclick = () => apMemoModal(p);
+    AP.memos = rows;
+    body.querySelectorAll('[data-mmview]').forEach(b => b.onclick = () => apMemoView(p, b.dataset.mmview));
+    body.querySelectorAll('[data-mmdel]').forEach(b => b.onclick = () => {
+      const id = b.dataset.mmdel;
+      apConfirm('Delete Memo', 'Delete memo <strong>' + esc(id) + '</strong>? Only memos without a final decision can be deleted.', 'Delete', async () => {
+        await hr1('deleteDisciplinaryAction', { memoId: id }); toast('Memo deleted'); apMemos();
+      });
+    });
+  } catch (e) { body.innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; }
+}
+function apMemoModal(p) {
+  openModal('<h3>Issue Memo</h3><div style="font-size:13px;margin-bottom:8px">' + apSnapSummary(p) + '</div>' +
+    '<div class="field"><label>Staff</label><select id="mmStaff">' + apStaffOptions(p.section) + '</select></div>' +
+    '<div class="field"><label>Action type</label><select id="mmType">' + MEMO_TYPES.map(t => '<option>' + esc(t) + '</option>').join('') + '</select></div>' +
+    '<div class="field"><label>Category</label><select id="mmCat">' + MEMO_CATS.map(t => '<option>' + esc(t) + '</option>').join('') + '</select></div>' +
+    '<div class="field"><label>Reason (required)</label><textarea id="mmReason" rows="2" style="width:100%"></textarea></div>' +
+    '<div class="field"><label>Description (optional)</label><textarea id="mmDesc" rows="2" style="width:100%"></textarea></div>' +
+    '<div class="field"><div class="hint">Issuing a memo does not reduce marks. Marks change only after HR records a Final Decision.</div>' +
+    '<div class="err" id="mErr"></div><div class="btns"><button class="btn btn-ghost" id="mCancel">Cancel</button><button class="btn btn-primary" id="mOk">Issue Memo</button></div>');
+  $('mCancel').onclick = closeModal;
+  $('mOk').onclick = async function () {
+    const reason = $('mmReason').value.trim();
+    if (!$('mmStaff').value) { $('mErr').textContent = 'Select a staff member.'; return; }
+    if (!reason) { $('mErr').textContent = 'A reason is required.'; return; }
+    this.disabled = true; this.textContent = 'Please wait…'; $('mErr').textContent = '';
+    try {
+      const r = await hr1('addDisciplinaryAction', { staffId: $('mmStaff').value, periodLabel: p.periodLabel, type: $('mmType').value, category: $('mmCat').value, reason: reason, description: $('mmDesc').value.trim() });
+      closeModal(); toast('Memo ' + r.memoId + ' issued'); apMemos();
+    } catch (e) { $('mErr').textContent = e.message; this.disabled = false; this.textContent = 'Issue Memo'; }
+  };
+}
+function apMemoView(p, id) {
+  const r = (AP.memos || []).filter(x => x['Memo ID'] === id)[0]; if (!r) return;
+  const row = (k, v) => '<tr><td style="color:var(--coffee-500);padding:3px 10px 3px 0">' + esc(k) + '</td><td>' + esc(v || '–') + '</td></tr>';
+  const closed = r['Status'] === 'Closed' || !!r['Final Decision'];
+  openModal('<h3>Memo ' + esc(id) + '</h3><table style="font-size:13px;margin-bottom:10px">' +
+    row('Staff', r['Staff ID'] + ' · ' + r['Staff Name']) + row('Type / Category', r['Type'] + ' / ' + (r['Category'] || '–')) + row('Reason', r['Reason']) + row('Description', r['Description']) +
+    row('Status', r.memoStatus) + row('Employee reply', r['Employee Reply']) + row('Manager review', r['Manager Review']) + row('HR review', r['HR Review']) +
+    row('Proposed deduction', '-' + r.originalDeduction) + row('Final decision', r.hrDecision) + row('Effective deduction', '-' + r.effectiveDeduction) + '</table>' +
+    (closed ? '<div class="hint">This memo already has a final decision and cannot be changed.</div>' :
+      '<div class="field"><label>HR review note</label><textarea id="mdHr" rows="2" style="width:100%">' + esc(r['HR Review'] || '') + '</textarea></div>' +
+      '<div class="field"><label>Final decision</label><select id="mdDec"><option value="">-- Select --</option>' + MEMO_DECISIONS.map(t => '<option>' + esc(t) + '</option>').join('') + '</select></div>' +
+      '<div class="field" id="mdAdjF" style="display:none"><label>Adjusted deduction marks</label><input id="mdAdj" type="number" min="0" step="0.5"></div>') +
+    '<div class="err" id="mErr"></div><div class="btns"><button class="btn btn-ghost" id="mCancel">Close</button>' +
+    (closed ? '' : '<button class="btn btn-ghost" id="mdSaveRev">Save HR review</button><button class="btn btn-primary" id="mdDecide">Record Final Decision</button>') + '</div>');
+  $('mCancel').onclick = closeModal;
+  if (closed) return;
+  $('mdDec').onchange = () => { $('mdAdjF').style.display = $('mdDec').value === 'Deduction Adjusted' ? '' : 'none'; };
+  $('mdSaveRev').onclick = async function () {
+    this.disabled = true; $('mErr').textContent = '';
+    try { await hr1('reviewMemo', { memoId: id, hrReview: $('mdHr').value.trim() }); closeModal(); toast('HR review saved'); apMemos(); }
+    catch (e) { $('mErr').textContent = e.message; this.disabled = false; }
+  };
+  $('mdDecide').onclick = function () {
+    const dec = $('mdDec').value;
+    if (!dec) { $('mErr').textContent = 'Select the final decision.'; return; }
+    const a = { memoId: id, finalDecision: dec };
+    if (dec === 'Deduction Adjusted') { if ($('mdAdj').value === '') { $('mErr').textContent = 'Enter the adjusted deduction.'; return; } a.adjustedDeductionMarks = Number($('mdAdj').value); }
+    apConfirm('Record Final Decision', 'Memo <strong>' + esc(id) + '</strong> → <strong>' + esc(dec) + '</strong>' + (a.adjustedDeductionMarks !== undefined ? ' (-' + a.adjustedDeductionMarks + ')' : '') + '<br><br>A final decision can be recorded <strong>only once</strong> and cannot be changed afterwards.', 'Record Decision', async () => {
+      await hr1('decideMemo', a); toast('Final decision recorded'); apMemos();
+    });
+  };
+}
+
+/* ---- HR Appraisal: Manual Scores, Training, Special Work (phase 2-C) ---- */
+function apDay(v) { return v ? String(v).slice(0, 10) : ''; }
+async function apManual() {
+  const p = apPeriodNeed(); if (!p) return;
+  const body = $('apBody'); body.innerHTML = '<div class="loading">Loading…</div>';
+  try {
+    const staff = apSecStaff(p.section);
+    const rows = await hr1('getManualScores', { periodLabel: p.periodLabel });
+    const by = {}; rows.forEach(r => { by[r['Staff ID']] = r; });
+    AP.manual = by;
+    body.innerHTML = '<div class="hint" style="margin-bottom:8px">Manual ratings for <strong>' + esc(p.periodLabel) + '</strong>. Training is calculated automatically from Training records.</div>' +
+      (staff.length ? '<table><thead><tr><th>Staff</th><th>Status</th><th class="num">Discipline</th><th class="num">Policy</th><th class="num">Behaviour</th><th class="num">Remarks</th><th>Entered by</th><th></th></tr></thead><tbody>' +
+        staff.map(s => { const r = by[s['Staff ID']]; return '<tr><td>' + esc(s['Staff ID']) + ' · ' + esc(s['Staff Name']) + '</td><td>' +
+          (r ? '<span class="badge ok">Entered</span>' : '<span class="badge warn">Pending</span>') + '</td>' +
+          (r ? '<td class="num">' + esc(r['Discipline Rating']) + '</td><td class="num">' + esc(r['Policy Compliance Rating']) + '</td><td class="num">' + esc(r['Behaviour Rating']) + '</td><td class="num">' + esc(r['HR Remarks Rating']) + '</td><td>' + esc(r['Entered By']) + '</td>' : '<td></td><td></td><td></td><td></td><td></td>') +
+          '<td><button class="btn btn-ghost btn-sm" data-msid="' + esc(s['Staff ID']) + '">' + (r ? 'Edit' : 'Enter') + '</button></td></tr>'; }).join('') + '</tbody></table>'
+        : '<div class="empty">No active staff in this section.</div>');
+    body.querySelectorAll('[data-msid]').forEach(b => b.onclick = () => apManualModal(p, b.dataset.msid));
+  } catch (e) { body.innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; }
+}
+async function apManualModal(p, sid) {
+  const s = apSecStaff(p.section).filter(x => x['Staff ID'] === sid)[0]; if (!s) return;
+  const ex = (AP.manual || {})[sid];
+  let v = ex, note = 'Existing values loaded.';
+  if (!ex) {
+    if (!p.from || !p.to) { toast('Enter From and To dates to pre-fill attendance values.', true); return; }
+    try {
+      const a = await hr1('getAutoHRAppraisal', { staffId: sid, periodLabel: p.periodLabel, from: p.from, to: p.to });
+      v = (a[0] && a[0].manualEquivalent) || {}; note = 'Attendance values pre-filled from the registers (From–To dates). Ratings start at the neutral default; set them.';
+    } catch (e) { toast(e.message, true); return; }
+  }
+  const num = (id, label, key, step, max) => '<div class="field" style="flex:1;min-width:120px"><label for="' + id + '">' + label + '</label><input id="' + id + '" type="number" min="0"' + (max ? ' max="' + max + '"' : '') + ' step="' + step + '" value="' + esc(v[key] == null ? 0 : v[key]) + '"></div>';
+  openModal('<h3>Manual Scores · ' + esc(s['Staff Name']) + '</h3><div style="font-size:13px;margin-bottom:6px">' + apSnapSummary(p) + '</div><div class="hint" style="margin-bottom:8px">' + esc(note) + '</div>' +
+    '<div style="display:flex;gap:8px;flex-wrap:wrap">' + num('msWd', 'Working days', 'Working Days', 0.5) + num('msPd', 'Present days', 'Present Days', 0.5) + num('msLd', 'Leave days', 'Leave Days', 0.5) + '</div>' +
+    '<div style="display:flex;gap:8px;flex-wrap:wrap">' + num('msPh', 'Permission hours', 'Permission Hours', 0.25) + num('msLate', 'Late entries', 'Late Entries', 1) + num('msEarly', 'Early leaving', 'Early Leaving Count', 1) + '</div>' +
+    '<div style="display:flex;gap:8px;flex-wrap:wrap">' + num('msShift', 'Shift compliance %', 'Shift Compliance %', 0.01, 100) + num('msOt', 'Overtime hours (info)', 'Overtime Hours', 0.25) + '</div>' +
+    '<div style="display:flex;gap:8px;flex-wrap:wrap">' + num('msDis', 'Discipline (0–10)', 'Discipline Rating', 0.5, 10) + num('msPol', 'Policy (0–10)', 'Policy Compliance Rating', 0.5, 10) + num('msBeh', 'Behaviour (0–10)', 'Behaviour Rating', 0.5, 10) + num('msRem', 'HR remarks (0–5)', 'HR Remarks Rating', 0.5, 5) + '</div>' +
+    '<div class="field"><label for="msTxt">HR remarks (text)</label><textarea id="msTxt" rows="2" style="width:100%">' + esc(ex ? ex['HR Remarks'] : '') + '</textarea></div>' +
+    '<div class="err" id="mErr"></div><div class="btns"><button class="btn btn-ghost" id="mCancel">Cancel</button><button class="btn btn-primary" id="mOk">Save</button></div>');
+  $('mCancel').onclick = closeModal;
+  $('mOk').onclick = function () {
+    const g = id => Number($(id).value);
+    const a = { staffId: sid, periodLabel: p.periodLabel, workingDays: g('msWd'), presentDays: g('msPd'), leaveDays: g('msLd'), permissionHours: g('msPh'),
+      lateEntries: g('msLate'), earlyLeavingCount: g('msEarly'), shiftCompliancePct: g('msShift'), overtimeHours: g('msOt'),
+      discipline: g('msDis'), policyCompliance: g('msPol'), behaviour: g('msBeh'), hrRemarksRating: g('msRem'), hrRemarks: $('msTxt').value.trim() };
+    if (a.presentDays > a.workingDays || a.leaveDays > a.workingDays || a.presentDays + a.leaveDays > a.workingDays) { $('mErr').textContent = 'Present + Leave days cannot exceed Working days.'; return; }
+    if (a.discipline > 10 || a.policyCompliance > 10 || a.behaviour > 10 || a.hrRemarksRating > 5) { $('mErr').textContent = 'Rating above its maximum.'; return; }
+    closeModal();
+    apConfirm('Save Manual Scores', esc(s['Staff Name']) + ' · ' + esc(p.periodLabel) + '<br>Discipline ' + a.discipline + ', Policy ' + a.policyCompliance + ', Behaviour ' + a.behaviour + ', Remarks ' + a.hrRemarksRating +
+      '<br><br>This changes the HR score of this staff member for this period.', 'Save', async () => {
+      const r = await hr1('submitManualScores', a); toast(r.updated ? 'Manual scores updated' : 'Manual scores saved'); apManual();
+    });
+  };
+}
+async function apTraining() {
+  const p = apPeriodNeed(); if (!p) return;
+  const body = $('apBody'); body.innerHTML = '<div class="loading">Loading…</div>';
+  try {
+    const ids = apSecIds(p.section);
+    const q = {}; if (p.from) q.from = p.from; if (p.to) q.to = p.to;
+    const rows = (await hr1('getTrainingRecords', q)).filter(r => ids.indexOf(r['Staff ID']) !== -1);
+    AP.training = rows;
+    body.innerHTML = '<div class="toolbar"><button class="btn btn-primary btn-sm" id="trAdd">+ Add Training Record</button></div>' +
+      '<div class="hint" style="margin-bottom:8px">' + (p.from && p.to ? 'Records dated ' + esc(p.from) + ' to ' + esc(p.to) + '.' : 'All records.') + ' Score is calculated automatically from the assessment score and validity.</div>' +
+      (rows.length ? '<table><thead><tr><th>ID</th><th>Staff</th><th>Training</th><th>Date</th><th>Attendance</th><th class="num">Assessment</th><th>Completion</th><th>Eligible</th><th class="num">Score</th><th></th></tr></thead><tbody>' +
+        rows.map(r => '<tr><td class="mono">' + esc(r['Training Record ID']) + '</td><td>' + esc(r['Staff ID']) + '</td><td>' + esc(r['Training Name']) + '</td><td>' + esc(apDay(r['Training Date'])) + '</td><td>' + esc(r['Attendance']) +
+          '</td><td class="num">' + esc(r['Assessment Score']) + '</td><td>' + esc(r['Completion Status']) + '</td><td>' + esc(r['Eligible']) + '</td><td class="num">' + esc(r['Auto Score']) +
+          '</td><td><button class="btn btn-ghost btn-sm" data-tre="' + esc(r['Training Record ID']) + '">Edit</button></td></tr>').join('') + '</tbody></table>'
+        : '<div class="empty">No training records for this section.</div>');
+    $('trAdd').onclick = () => apTrainingModal(p, null);
+    body.querySelectorAll('[data-tre]').forEach(b => b.onclick = () => apTrainingModal(p, b.dataset.tre));
+  } catch (e) { body.innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; }
+}
+function apTrainingModal(p, rid) {
+  const r = rid ? (AP.training || []).filter(x => x['Training Record ID'] === rid)[0] : null;
+  const masters = ((MASTER && MASTER.trainingMaster) || []).filter(t => String(t['Status']) === 'Active');
+  const opt = (arr, cur) => arr.map(x => '<option' + (x === cur ? ' selected' : '') + '>' + esc(x) + '</option>').join('');
+  openModal('<h3>' + (r ? 'Edit Training ' + esc(rid) : 'Add Training Record') + '</h3>' +
+    (r ? '<div class="hint" style="margin-bottom:8px">' + esc(r['Staff ID']) + ' · ' + esc(r['Training Name']) + ' · ' + esc(apDay(r['Training Date'])) + ' (staff, training and date cannot be changed; delete and re-add in the main app if wrong)</div>'
+      : '<div class="field"><label>Staff</label><select id="trStaff">' + apStaffOptions(p.section) + '</select></div>' +
+        '<div class="field"><label>Training</label><select id="trMaster">' + masters.map(t => '<option value="' + esc(t['Training ID']) + '">' + esc(t['Training Name']) + '</option>').join('') + '</select></div>' +
+        '<div class="field"><label>Training date</label><input id="trDate" type="date"></div>') +
+    '<div class="field"><label>Trainer</label><input id="trTrainer" type="text" value="' + esc(r ? r['Trainer'] : '') + '"></div>' +
+    '<div class="field"><label>Mode</label><input id="trMode" type="text" placeholder="Classroom / On-the-job / Online" value="' + esc(r ? r['Mode'] : '') + '"></div>' +
+    '<div class="field"><label>Attendance</label><select id="trAtt">' + opt(['Present', 'Absent'], r && r['Attendance']) + '</select></div>' +
+    '<div class="field"><label>Assessment score (0–100)</label><input id="trScore" type="number" min="0" max="100" value="' + esc(r ? r['Assessment Score'] : 0) + '"></div>' +
+    '<div class="field"><label>Completion</label><select id="trComp">' + opt(['Completed', 'Not Completed', 'Failed'], r && r['Completion Status']) + '</select></div>' +
+    '<div class="field"><label>Certificate / evidence (link or note)</label><input id="trCert" type="text" value="' + esc(r ? r['Certificate / Evidence'] : '') + '"></div>' +
+    '<div class="err" id="mErr"></div><div class="btns"><button class="btn btn-ghost" id="mCancel">Cancel</button><button class="btn btn-primary" id="mOk">Save</button></div>');
+  $('mCancel').onclick = closeModal;
+  $('mOk').onclick = async function () {
+    const a = { trainer: $('trTrainer').value.trim(), mode: $('trMode').value.trim(), attendance: $('trAtt').value, assessmentScore: Number($('trScore').value), completionStatus: $('trComp').value, certificateUrl: $('trCert').value.trim() };
+    if (!r) {
+      a.staffId = $('trStaff').value; a.trainingId = $('trMaster').value; a.trainingDate = $('trDate').value;
+      if (!a.staffId || !a.trainingId || !a.trainingDate) { $('mErr').textContent = 'Staff, training and date are required.'; return; }
+    } else a.trainingRecordId = rid;
+    this.disabled = true; this.textContent = 'Please wait…'; $('mErr').textContent = '';
+    try {
+      const o = await hr1(r ? 'updateTrainingRecord' : 'addTrainingRecord', a);
+      closeModal(); toast((r ? 'Updated ' : 'Added ') + (o.trainingRecordId) + ' · score ' + o.autoScore + (o.eligible ? '' : ' (not eligible)')); apTraining();
+    } catch (e) { $('mErr').textContent = e.message; this.disabled = false; this.textContent = 'Save'; }
+  };
+}
+async function apSwork() {
+  const p = apPeriodNeed(); if (!p) return;
+  const body = $('apBody'); body.innerHTML = '<div class="loading">Loading…</div>';
+  try {
+    const key = x => String(x || 'Stores').trim().toLowerCase();
+    const rows = (await hr1('getSpecialWork', { periodLabel: p.periodLabel })).filter(r => key(r['Section']) === key(p.section));
+    AP.sw = rows;
+    const badge = s => '<span class="badge ' + (s === 'Approved' ? 'ok' : (s === 'Rejected' || s === 'Cancelled' ? 'off' : 'warn')) + '">' + esc(s) + '</span>';
+    body.innerHTML = '<div class="toolbar"><button class="btn btn-primary btn-sm" id="swAdd">+ Assign Special Work</button></div>' +
+      '<div class="hint" style="margin-bottom:8px">Flow: Assigned → Manager recommends marks (main app) → HR approves or rejects here. Approved marks are added as recognition automatically.</div>' +
+      (rows.length ? '<table><thead><tr><th>ID</th><th>Staff</th><th>Work</th><th>Status</th><th class="num">Recommended</th><th class="num">Approved</th><th></th></tr></thead><tbody>' +
+        rows.map(r => '<tr><td class="mono">' + esc(r['Work ID']) + '</td><td>' + esc(r['Staff ID']) + ' · ' + esc(r['Staff Name']) + '</td><td>' + esc(r['Work Title']) + (r['Completion Note'] ? '<div class="hint">' + esc(r['Completion Note']) + '</div>' : '') +
+          '</td><td>' + badge(r['Status']) + '</td><td class="num">' + esc(r['Recommended Marks']) + '</td><td class="num">' + esc(r['HR Marks']) + '</td><td><div class="actions">' +
+          (r['Status'] === 'Recommended' ? '<button class="btn btn-primary btn-sm" data-swd="' + esc(r['Work ID']) + '">Decide</button>' : '') +
+          (r['Status'] === 'Assigned' || r['Status'] === 'Recommended' ? '<button class="btn btn-ghost btn-sm" data-swc="' + esc(r['Work ID']) + '">Cancel</button>' : '') + '</div></td></tr>').join('') + '</tbody></table>'
+        : '<div class="empty">No special work for this section and period.</div>');
+    $('swAdd').onclick = () => apSworkAdd(p);
+    body.querySelectorAll('[data-swd]').forEach(b => b.onclick = () => apSworkDecide(b.dataset.swd));
+    body.querySelectorAll('[data-swc]').forEach(b => b.onclick = () => { const id = b.dataset.swc;
+      apConfirm('Cancel Special Work', 'Cancel <strong>' + esc(id) + '</strong>?', 'Cancel work', async () => { await hr1('cancelSpecialWork', { workId: id }); toast('Cancelled'); apSwork(); }); });
+  } catch (e) { body.innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; }
+}
+function apSworkAdd(p) {
+  openModal('<h3>Assign Special Work</h3><div style="font-size:13px;margin-bottom:8px">' + apSnapSummary(p) + '</div>' +
+    '<div class="field"><label>Staff</label><select id="swStaff">' + apStaffOptions(p.section) + '</select></div>' +
+    '<div class="field"><label>Work title (required)</label><input id="swTitle" type="text" maxlength="200"></div>' +
+    '<div class="field"><label>Description</label><textarea id="swDesc" rows="2" style="width:100%"></textarea></div>' +
+    '<div class="err" id="mErr"></div><div class="btns"><button class="btn btn-ghost" id="mCancel">Cancel</button><button class="btn btn-primary" id="mOk">Assign</button></div>');
+  $('mCancel').onclick = closeModal;
+  $('mOk').onclick = async function () {
+    if (!$('swTitle').value.trim()) { $('mErr').textContent = 'Work title is required.'; return; }
+    this.disabled = true; this.textContent = 'Please wait…'; $('mErr').textContent = '';
+    try { const r = await hr1('assignSpecialWork', { staffId: $('swStaff').value, periodLabel: p.periodLabel, title: $('swTitle').value.trim(), description: $('swDesc').value.trim() });
+      closeModal(); toast('Assigned ' + r.workId); apSwork(); }
+    catch (e) { $('mErr').textContent = e.message; this.disabled = false; this.textContent = 'Assign'; }
+  };
+}
+function apSworkDecide(id) {
+  const w = (AP.sw || []).filter(x => x['Work ID'] === id)[0]; if (!w) return;
+  openModal('<h3>Decide Special Work ' + esc(id) + '</h3><div style="font-size:13px;margin-bottom:8px">' + esc(w['Staff Name']) + ' · ' + esc(w['Work Title']) + '<br>Completion note: ' + esc(w['Completion Note'] || '–') + '<br>Manager recommended: <strong>+' + esc(w['Recommended Marks']) + '</strong></div>' +
+    '<div class="field"><label>Approved marks (1–5)</label><input id="swMarks" type="number" min="1" max="5" step="0.5" value="' + esc(w['Recommended Marks']) + '"></div>' +
+    '<div class="field"><label>Remark (required to reject)</label><textarea id="swRem" rows="2" style="width:100%"></textarea></div>' +
+    '<div class="err" id="mErr"></div><div class="btns"><button class="btn btn-ghost" id="mCancel">Close</button><button class="btn btn-ghost" id="swRej">Reject</button><button class="btn btn-primary" id="swApp">Approve</button></div>');
+  $('mCancel').onclick = closeModal;
+  const go = (decision) => {
+    const rem = $('swRem').value.trim();
+    if (decision === 'Reject' && !rem) { $('mErr').textContent = 'A remark is required to reject.'; return; }
+    const a = { workId: id, decision: decision, remark: rem }; if (decision === 'Approve') a.marks = Number($('swMarks').value);
+    apConfirm(decision + ' Special Work', esc(w['Staff Name']) + ' · ' + esc(w['Work Title']) + (decision === 'Approve' ? '<br>Marks: <strong>+' + a.marks + '</strong> (added to the HR score as recognition)' : ''), decision, async () => {
+      const r = await hr1('decideSpecialWork', a); toast(r.status + (r.marks ? ' (+' + r.marks + ')' : '')); apSwork();
+    });
+  };
+  $('swApp').onclick = () => go('Approve'); $('swRej').onclick = () => go('Reject');
+}
+
+/* ---------------- phase 3: Monthly Targets, Reports, Backups, Roles, Settings ---------------- */
+function downloadCsv(name, head, rows) {
+  const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+  const csv = '﻿' + [head].concat(rows).map(r => r.map(q).join(',')).join('\r\n');
+  const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+function monthNow() { const d = new Date(); return ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getMonth()] + '-' + d.getFullYear(); }
+function wfInSection(w, section) {
+  const t = String(w['Sections'] == null ? '' : w['Sections']).trim();
+  const k = x => String(x).trim().toLowerCase();
+  if (!t) return k(section) === 'stores';
+  if (k(t) === 'all') return true;
+  return t.split(',').some(n => k(n) === k(section));
+}
+
+/* ----- Monthly Targets ----- */
+let MT = { rows: [], wfs: [] };
+async function loadTargets() {
+  fillDeptSelect($('mtDept'));
+  if (!$('mtMonth').value) $('mtMonth').value = monthNow();
+  $('mtTable').innerHTML = '<div class="empty">Select a section and month.</div>'; $('mtNote').innerHTML = '';
+  try { await loadMaster(); const sel = $('mtSection'), keep = sel.value;
+    sel.innerHTML = '<option value="">-- Select Section --</option>' + sectionNames().map(n => '<option>' + esc(n) + '</option>').join('');
+    sel.value = sectionNames().indexOf(keep) !== -1 ? keep : '';
+  } catch (e) { $('mtTable').innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; }
+}
+async function mtShow() {
+  const section = $('mtSection').value, month = $('mtMonth').value.trim();
+  if (!section || !month) { toast('Select a section and enter the month.', true); return; }
+  $('mtTable').innerHTML = '<div class="loading">Loading…</div>';
+  try {
+    const [st, wf] = await Promise.all([hr1('getTargetStatus', { month: month }), hr1('getWorkflowsFresh', {})]);
+    const wmap = {}; (wf || []).forEach(w => { wmap[w['Workflow ID']] = w; });
+    MT.rows = (st || []).filter(r => wmap[r.workflowId] && wfInSection(wmap[r.workflowId], section));
+    $('mtNote').innerHTML = $('mtDept').value === 'DEP001' ? '<div style="margin:6px 0;padding:8px 12px;border-left:3px solid var(--warn);background:#fff8e1;border-radius:8px;font-size:13px">Stores targets affect the Stores KPI % of this month. Change them only if the Stores Manager has approved.</div>' : '';
+    if (!MT.rows.length) { $('mtTable').innerHTML = '<div class="empty">No workflows for this section.</div>'; return; }
+    $('mtTable').innerHTML = '<table><thead><tr><th>Activity</th><th>Workflow</th><th>Unit</th><th class="num">Target</th><th>Source</th><th class="num">Approved</th><th class="num">Remaining</th><th class="num">Progress %</th><th></th></tr></thead><tbody>' +
+      MT.rows.map(r => '<tr><td>' + esc(r.activityName) + '</td><td>' + esc(r.workflowName) + '</td><td>' + esc(r.unit) + '</td><td class="num">' + esc(r.monthlyTarget) + '</td><td>' +
+        (r.targetId ? '<span class="badge ok">Set for ' + esc(month) + '</span>' : '<span class="badge">Default</span>') + '</td><td class="num">' + esc(r.approvedQty) + '</td><td class="num">' + esc(r.remaining) + '</td><td class="num">' + esc(r.progressPct) +
+        '</td><td><div class="actions"><button class="btn btn-ghost btn-sm" data-mts="' + esc(r.workflowId) + '">Set target</button>' +
+        (r.targetId ? '<button class="btn btn-ghost btn-sm" data-mtd="' + esc(r.targetId) + '">Remove</button>' : '') + '</div></td></tr>').join('') + '</tbody></table>';
+    $('mtTable').querySelectorAll('[data-mts]').forEach(b => b.onclick = () => mtSet(b.dataset.mts, month));
+    $('mtTable').querySelectorAll('[data-mtd]').forEach(b => b.onclick = () => {
+      const id = b.dataset.mtd;
+      apConfirm('Remove monthly target', 'Remove target <strong>' + esc(id) + '</strong> for ' + esc(month) + '? The workflow goes back to its default target.', 'Remove', async () => { await hr1('deleteMonthlyTarget', { targetId: id }); toast('Target removed'); mtShow(); });
+    });
+  } catch (e) { $('mtTable').innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; }
+}
+function mtSet(wfId, month) {
+  const r = MT.rows.filter(x => x.workflowId === wfId)[0]; if (!r) return;
+  openModal('<h3>Set target · ' + esc(month) + '</h3><div style="font-size:13px;margin-bottom:8px">' + esc(r.activityName) + ' → <strong>' + esc(r.workflowName) + '</strong> (' + esc(r.unit) + ')<br>Current target: ' + esc(r.monthlyTarget) + '</div>' +
+    '<div class="field"><label for="mtVal">New monthly target</label><input id="mtVal" type="number" min="0" step="any" value="' + esc(r.monthlyTarget) + '"></div>' +
+    '<div class="err" id="mErr"></div><div class="btns"><button class="btn btn-ghost" id="mCancel">Cancel</button><button class="btn btn-primary" id="mOk">Save</button></div>');
+  $('mCancel').onclick = closeModal;
+  $('mOk').onclick = function () {
+    const v = $('mtVal').value;
+    if (v === '' || Number(v) < 0) { $('mErr').textContent = 'Enter a valid target (0 or more).'; return; }
+    closeModal();
+    apConfirm('Set monthly target', esc(r.workflowName) + ' · ' + esc(month) + '<br>' + esc(r.monthlyTarget) + ' → <strong>' + esc(v) + '</strong>', 'Save target', async () => {
+      await hr1('addMonthlyTarget', { month: month, activityId: r.activityId, workflowId: r.workflowId, target: Number(v) }); toast('Target saved'); mtShow();
+    });
+  };
+}
+
+/* ----- Reports ----- */
+let RP = { head: [], rows: [], name: 'report.csv' };
+function rpType() {
+  const t = $('rpType').value, ap = t === 'appr';
+  ['rpDept', 'rpPeriod'].forEach(i => { $(i).style.display = ap ? '' : 'none'; });
+  ['rpFromL', 'rpToL'].forEach(i => { $(i).style.display = ap ? '' : 'none'; });
+}
+function loadReports() { fillDeptSelect($('rpDept')); rpType(); if (!$('rpPeriod').value) { const d = new Date(); d.setMonth(d.getMonth() - 1); $('rpPeriod').value = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getMonth()] + '-' + d.getFullYear(); } }
+function rpShow(head, rows, name) {
+  RP = { head: head, rows: rows, name: name };
+  $('rpTable').innerHTML = rows.length ? '<table><thead><tr>' + head.map(x => '<th>' + esc(x) + '</th>').join('') + '</tr></thead><tbody>' +
+    rows.map(r => '<tr>' + r.map(c => '<td>' + esc(c) + '</td>').join('') + '</tr>').join('') + '</tbody></table><div class="hint" style="margin-top:8px">' + rows.length + ' row(s)</div>' : '<div class="empty">No data.</div>';
+}
+async function rpRun() {
+  const t = $('rpType').value;
+  $('rpTable').innerHTML = '<div class="loading">Running…</div>'; $('rpRun').disabled = true;
+  try {
+    const act = DEPTS.filter(d => d.status === 'Active');
+    if (t === 'staff') {
+      const rows = [];
+      for (const d of act) { const m = await hr1('getMasters', {}, d.deptId);
+        (m.staff || []).forEach(s => rows.push([d.name, s['Staff ID'], s['Staff Name'], s['Designation'], s['Section'] || 'Stores', s['Status']])); }
+      rpShow(['Department', 'Staff ID', 'Name', 'Designation', 'Section', 'Status'], rows, 'Staff_Directory.csv');
+    } else if (t === 'logins') {
+      const rows = [];
+      for (const d of act) { const u = await hr1('getLoginAccounts', {}, d.deptId);
+        (u || []).forEach(r => rows.push([d.name, r.staffId, r.staffName, r.section, r.userId || '(no login)', r.role, r.userId ? (r.locked ? 'Locked' : r.status) : '', r.mustChangePassword ? 'Default password' : ''])); }
+      rpShow(['Department', 'Staff ID', 'Name', 'Section', 'User ID', 'Role', 'Login', 'Note'], rows, 'Login_Accounts.csv');
+    } else {
+      const dep = $('rpDept').value, per = $('rpPeriod').value.trim(), from = $('rpFrom').value, to = $('rpTo').value;
+      if (!dep || !per || !from || !to) throw new Error('Select department, period label, From and To.');
+      const m = await hr1('getMasters', {}, dep), rows = [];
+      for (const s of (m.sections || [])) {
+        const name = String(s['Section Name']);
+        const list = await hr1('getFullAppraisal', { periodLabel: per, from: from, to: to, section: name }, dep);
+        (list || []).forEach(a => rows.push([name, a.staffId, a.staffName, a.hrPending ? 'Pending' : a.hrScore, a.hrPending ? 'Pending' : a.hrFinalScore, a.storesKpiPct, a.hrPending ? 'Pending' : a.combinedFinalScore, a.grade || '', a.finalRating || a.hrRating || '']));
+      }
+      const dn = (DEPTS.filter(d => d.deptId === dep)[0] || {}).name || dep;
+      rpShow(['Section', 'Staff ID', 'Name', 'HR (100)', 'HR Final', 'KPI %', 'Final', 'Grade', 'Rating'], rows, 'Appraisal_' + dn + '_' + per + '.csv');
+    }
+  } catch (e) { $('rpTable').innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; }
+  $('rpRun').disabled = false;
+}
+
+/* ----- Backups ----- */
+async function loadBackups() {
+  $('bkTable').innerHTML = '<div class="loading">Loading…</div>'; $('bkTiles').innerHTML = '';
+  try {
+    const [info, list] = await Promise.all([callApi('hr1Central', { op: 'systemInfo' }), callApi('hr1Central', { op: 'listBackups' })]);
+    const last = {}; list.forEach(b => { if (!last[b.deptId]) last[b.deptId] = b; });
+    $('bkTiles').innerHTML = '<div class="tile"><div class="n">' + (info.backupTrigger ? 'ON' : 'OFF') + '</div><div class="l">Daily backup (~2:30 AM)</div></div>' +
+      '<div class="tile"><div class="n">' + list.length + '</div><div class="l">Backups listed</div></div>' +
+      '<div class="tile"><div class="n">' + esc(info.keepPerDept) + '</div><div class="l">Kept per database</div></div>' +
+      (info.backupFolderUrl ? '<div class="tile"><div class="n" style="font-size:15px"><a href="' + esc(info.backupFolderUrl) + '" target="_blank" rel="noopener">Open folder</a></div><div class="l">Drive backup folder</div></div>' : '');
+    const targets = DEPTS.filter(d => d.status === 'Active').map(d => ({ id: d.deptId, name: d.name })).concat([{ id: 'CENTRAL', name: 'HR1 Central database' }]);
+    $('bkTable').innerHTML = '<table><thead><tr><th>Database</th><th>Latest backup</th><th></th></tr></thead><tbody>' + targets.map(t => {
+      const b = last[t.id];
+      return '<tr><td>' + esc(t.name) + ' <span class="mono">(' + esc(t.id) + ')</span></td><td>' + (b ? '<a href="' + esc(b.url) + '" target="_blank" rel="noopener">' + esc(fmtDate(b.created)) + '</a>' : '<span class="badge warn">No backup yet</span>') +
+        '</td><td><button class="btn btn-ghost btn-sm" data-bk="' + esc(t.id) + '">Back up now</button></td></tr>'; }).join('') + '</tbody></table>' +
+      '<h3 style="margin:16px 0 6px">Recent backups</h3>' + (list.length ? '<table><thead><tr><th>Date</th><th>File</th></tr></thead><tbody>' + list.slice(0, 30).map(b => '<tr><td style="white-space:nowrap">' + esc(fmtDate(b.created)) + '</td><td><a href="' + esc(b.url) + '" target="_blank" rel="noopener">' + esc(b.name) + '</a></td></tr>').join('') + '</tbody></table>' : '<div class="empty">No backups yet.</div>');
+    $('bkTable').querySelectorAll('[data-bk]').forEach(b => b.onclick = () => bkRun(b.dataset.bk));
+  } catch (e) { $('bkTable').innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; }
+}
+function bkRun(id) {
+  apConfirm('Back up now', id === 'ALL' ? 'Copy <strong>every</strong> department database and the HR1 Central database to the backup folder.' : 'Copy <strong>' + esc(id) + '</strong> to the backup folder.', 'Back up', async () => {
+    const out = await callApi('hr1Central', { op: 'backupNow', deptId: id });
+    const bad = out.filter(o => !o.ok);
+    toast(bad.length ? 'Failed: ' + bad.map(o => o.id + ' – ' + o.error).join('; ') : out.length + ' backup(s) created', !!bad.length); loadBackups();
+  });
+}
+
+/* ----- Role & Permission ----- */
+const ROLE_MATRIX = [
+  ['HR1 (central)', 'All departments', 'Create / rename / deactivate departments; Sections, Staff, login accounts, KPI setup, monthly targets, HR appraisal actions, reports, backups, audit logs of every department.'],
+  ['HR (department)', 'Whole department', 'Department HR work in the main app: attendance, appraisal, recognition, memos, manual scores, training, special-work decisions, masters.'],
+  ['Manager', 'Own Section only', 'Work register approval, attendance, leave, special-work recommendation for the own Section. Cannot see other Sections or departments.'],
+  ['Staff', 'Own data only', 'Own work entries, attendance, leave, memo reply, own scorecard.']
+];
+async function loadRoles() {
+  $('rlMatrix').innerHTML = '<table><thead><tr><th>Role</th><th>Scope</th><th>What it can do</th></tr></thead><tbody>' + ROLE_MATRIX.map(r => '<tr><td><strong>' + esc(r[0]) + '</strong></td><td>' + esc(r[1]) + '</td><td>' + esc(r[2]) + '</td></tr>').join('') + '</tbody></table>' +
+    '<div class="hint" style="margin-top:8px">Scope is enforced on the server for every request, not only on screen.</div>';
+  $('rlTable').innerHTML = '<div class="loading">Loading…</div>';
+  try { RL = await callApi('hr1Central', { op: 'listAccess' });
+    const dn = Array.from(new Set(RL.map(r => r.deptId))).sort(); const keep = $('rlDept').value;
+    $('rlDept').innerHTML = '<option value="">All departments</option>' + dn.map(d => '<option value="' + esc(d) + '">' + esc((RL.filter(r => r.deptId === d)[0] || {}).deptName || d) + '</option>').join(''); $('rlDept').value = dn.indexOf(keep) !== -1 ? keep : '';
+    renderRoles();
+  } catch (e) { $('rlTable').innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; }
+}
+let RL = [];
+function renderRoles() {
+  const d = $('rlDept').value, ro = $('rlRole').value, q = $('rlSearch').value.trim().toLowerCase();
+  const rows = RL.filter(r => (!d || r.deptId === d) && (!ro || r.role === ro) && (!q || (r.userId + ' ' + r.section).toLowerCase().indexOf(q) !== -1));
+  $('rlTable').innerHTML = rows.length ? '<table><thead><tr><th>User ID</th><th>Department</th><th>Section</th><th>Role</th><th>Status</th></tr></thead><tbody>' +
+    rows.map(r => '<tr><td class="mono">' + esc(r.userId) + '</td><td>' + esc(r.deptName || r.deptId) + '</td><td>' + esc(r.section || '–') + '</td><td><span class="badge ' + (r.role === 'HR1' ? 'warn' : '') + '">' + esc(r.role) + '</span></td><td>' + esc(r.status) + '</td></tr>').join('') + '</tbody></table>' : '<div class="empty">No matching entries.</div>';
+}
+
+/* ----- Settings ----- */
+async function loadSettings() {
+  $('stInfo').innerHTML = '<div class="loading">Loading…</div>'; $('stAdmins').innerHTML = '';
+  try {
+    const [info, acc] = await Promise.all([callApi('hr1Central', { op: 'systemInfo' }), callApi('hr1Central', { op: 'listAccess' })]);
+    const row = (k, v) => '<tr><td style="color:var(--coffee-500);padding:4px 14px 4px 0">' + esc(k) + '</td><td>' + v + '</td></tr>';
+    $('stInfo').innerHTML = '<table style="font-size:14px">' + row('Signed in as', esc((SESSION && (SESSION.staffName || SESSION.userId)) || '') + ' (' + esc((SESSION && SESSION.userId) || '') + ')') +
+      row('Departments', esc(info.departments)) + row('Time zone', esc(info.timeZone)) +
+      row('Central database', '<a href="' + esc(info.centralUrl) + '" target="_blank" rel="noopener">Open spreadsheet</a>') +
+      row('Daily backup', info.backupTrigger ? 'On (~2:30 AM)' : 'Off') + row('Backups kept per database', esc(info.keepPerDept)) +
+      row('Server address', '<span class="mono" style="word-break:break-all">' + esc(API_URL) + '</span>') + '</table>';
+    const admins = acc.filter(r => r.role === 'HR1');
+    $('stAdmins').innerHTML = admins.length ? '<table><thead><tr><th>User ID</th><th>Status</th></tr></thead><tbody>' + admins.map(r => '<tr><td class="mono">' + esc(r.userId) + '</td><td>' + esc(r.status) + '</td></tr>').join('') + '</tbody></table>' : '<div class="empty">None found.</div>';
+  } catch (e) { $('stInfo').innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; }
+}
+
+$('mtDept').onchange = function () { CUR_DEPT = this.value; loadTargets(); };
+$('mtRefresh').onclick = mtShow;
+$('rpType').onchange = rpType; $('rpRun').onclick = rpRun;
+$('rpCsv').onclick = () => { if (!RP.rows.length) { toast('Run a report first.', true); return; } downloadCsv(RP.name, RP.head, RP.rows); };
+$('bkAll').onclick = () => bkRun('ALL'); $('bkRefresh').onclick = loadBackups;
+$('bkOn').onclick = () => apConfirm('Turn on daily backup', 'A backup of every department database and the HR1 Central database will be taken every night around 2:30 AM.', 'Turn on', async () => { await callApi('hr1Central', { op: 'installBackupTrigger' }); toast('Daily backup is on'); loadBackups(); });
+$('bkOff').onclick = () => apConfirm('Turn off daily backup', 'Nightly backups stop. Existing backups are not deleted.', 'Turn off', async () => { await callApi('hr1Central', { op: 'removeBackupTrigger' }); toast('Daily backup is off'); loadBackups(); });
+$('rlDept').onchange = renderRoles; $('rlRole').onchange = renderRoles; $('rlSearch').oninput = renderRoles;
+$('apStatus').onclick = () => apStatus(false);
+$('apSave').onclick = apSave;
+$('apLock').onclick = () => apLock('');
+$('apReopen').onclick = apReopen;
+$('apPending').onclick = apPending;
+$('apExport').onclick = apExport;
+$('apTabs').addEventListener('click', ev => { const b = ev.target.closest('button[data-tab]'); if (b) apSetTab(b.dataset.tab); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+
+/* ---------------- Bulk Upload (HR1, any department) ---------------- */
+const BU_COLUMNS = {
+  Section:  { cols: ['Section Name'], sample: [['Packing'], ['Curing']], help: 'Required: Section Name.' },
+  Staff:    { cols: ['Staff ID', 'Staff Name', 'Designation', 'Section', 'Reporting Manager', 'Date of Joining', 'Status'],
+              sample: [['', 'Ravi Kumar', 'Packer', 'Packing', 'Suresh M', '2024-06-01', 'Active']],
+              help: 'Required: Staff Name, Section (must already exist). Staff ID optional (blank = auto number). Date: YYYY-MM-DD or DD/MM/YYYY. Status: Active/Inactive.' },
+  Activity: { cols: ['Activity Code', 'Activity Name'], sample: [['PKG-HK', 'PKG - Housekeeping']], help: 'Required: Activity Code and Activity Name (both new/unique).' },
+  Workflow: { cols: ['Activity Code', 'Workflow Name', 'KPI Name', 'Unit', 'Weightage %', 'Target', 'Sections', 'Expected Output', 'Status', 'Team Workflow'],
+              sample: [['PKG-HK', 'PKG - Daily Housekeeping', 'Areas cleaned', 'Nos', '20', '30', 'Packing', 'All areas cleaned daily', 'Active', '']],
+              help: 'Required: Activity Code (or Activity Name), Workflow Name, KPI Name, Unit, Weightage %, Sections (comma-separated inside quotes, or All). Target optional.' }
+};
+let BU_OK = false;
+function buInit() {
+  fillDeptSelect($('bwDept'));
+  fillDeptSelect($('buDept'));
+  buKindChanged();
+}
+function buKindChanged() {
+  const k = $('buKind').value;
+  $('buHelp').innerHTML = '<b>Columns:</b> ' + BU_COLUMNS[k].cols.map(esc).join(' | ') + '<br>' + esc(BU_COLUMNS[k].help);
+  buReset();
+}
+function buReset() { BU_OK = false; $('buSave').disabled = true; $('buSummary').textContent = ''; $('buWarn').innerHTML = ''; $('buResult').innerHTML = ''; }
+function buParse(text) {
+  text = String(text || '').replace(/^﻿/, '');
+  const first = text.split(/\r?\n/)[0] || '';
+  const d = first.indexOf('\t') !== -1 ? '\t' : ',';
+  const out = []; let row = [], cur = '', q = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (q) { if (ch === '"') { if (text[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += ch; }
+    else if (ch === '"') q = true;
+    else if (ch === d) { row.push(cur); cur = ''; }
+    else if (ch === '\n' || ch === '\r') { if (ch === '\r' && text[i + 1] === '\n') i++; row.push(cur); out.push(row); row = []; cur = ''; }
+    else cur += ch;
+  }
+  if (cur !== '' || row.length) { row.push(cur); out.push(row); }
+  const rows = out.filter(r => r.some(c => String(c).trim() !== ''));
+  if (rows.length < 2) return [];
+  const heads = rows[0].map(h => String(h).trim());
+  return rows.slice(1).map(r => { const o = {}; heads.forEach((h, i) => { if (h) o[h] = r[i] == null ? '' : String(r[i]).trim(); }); return o; });
+}
+async function buRun(commit) {
+  const kind = $('buKind').value, dept = $('buDept').value;
+  if (!dept) { toast('Select a department', true); return; }
+  const rows = buParse($('buText').value);
+  if (!rows.length) { toast('No data rows found. First row must be the column names.', true); return; }
+  const dn = (DEPTS.find(d => d.deptId === dept) || {}).name || dept;
+  if (commit && !confirm('Save ' + rows.length + ' ' + kind + ' row(s) to ' + dn + ' (' + dept + ')? Existing rows are skipped.')) return;
+  $('buCheck').disabled = $('buSave').disabled = true;
+  try {
+    const r = await hr1('bulkUploadMasters', { kind: kind, rows: rows, commit: commit }, dept);
+    const sm = r.summary;
+    $('buSummary').textContent = (r.committed ? 'SAVED to ' + dn + ' - ' : 'Check result (' + dn + ') - ') +
+      sm.ok + ' to create, ' + sm.skipped + ' already exist (skipped), ' + sm.errors + ' error(s), of ' + sm.total + ' row(s)';
+    $('buWarn').innerHTML = (r.warnings || []).map(w => esc(w)).join('<br>');
+    const col = { OK: '#2e7d32', SKIP: '#777', ERROR: '#c62828' };
+    $('buResult').innerHTML = '<table><thead><tr><th>Line</th><th>Result</th><th>Details</th></tr></thead><tbody>' +
+      r.results.map(x => '<tr><td>' + esc(x.line) + '</td><td style="color:' + (col[x.status] || '#333') + ';font-weight:600">' + esc(x.status) + '</td><td>' + esc(x.message) + '</td></tr>').join('') + '</tbody></table>';
+    if (r.committed) { toast('Saved to ' + dn + ' ' + kind + ' Master'); $('buText').value = ''; $('buFile').value = ''; BU_OK = false; }
+    else BU_OK = sm.errors === 0 && sm.ok > 0;
+  } catch (e) { toast(e.message, true); BU_OK = false; }
+  finally { $('buCheck').disabled = false; $('buSave').disabled = !BU_OK; }
+}
+$('buKind').onchange = buKindChanged;
+$('buDept').onchange = buReset;
+$('buText').addEventListener('input', () => { BU_OK = false; $('buSave').disabled = true; });
+$('buCheck').onclick = () => buRun(false);
+$('buSave').onclick = () => buRun(true);
+$('buTpl').onclick = () => { const k = $('buKind').value; downloadCsv('template-' + k.toLowerCase() + '.csv', BU_COLUMNS[k].cols, BU_COLUMNS[k].sample); };
+$('buFile').onchange = function () {
+  const f = this.files && this.files[0]; if (!f) return;
+  const rd = new FileReader();
+  rd.onload = () => { $('buText').value = rd.result; BU_OK = false; $('buSave').disabled = true; };
+  rd.readAsText(f);
+};
+
+/* ---------------- Bulk Upload: one Excel workbook, 4 sheets (Nov 2026) ---------------- */
+const BW_SHEETS = [
+  { kind: 'Section',  label: 'Sections',   names: ['sections', 'section'] },
+  { kind: 'Staff',    label: 'Staff',      names: ['staff'] },
+  { kind: 'Activity', label: 'Activities', names: ['activities', 'activity'] },
+  { kind: 'Workflow', label: 'Workflows',  names: ['workflows', 'workflow'] }
+];
+const BW_XLSX_URL = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+const BW_XLSX_SRI = 'sha512-r22gChDnGvBylk90+2e/ycr3RVrDi8DIOkIGNhJlKfuyQM4tIRAI062MaV8sfjQKYVGjOBaZBOA87z+IhZE9DA==';
+let BW_XLSX_P = null, BW = { rows: null, ok: false };
+function bwLoadXlsx() {
+  if (window.XLSX) return Promise.resolve();
+  if (!BW_XLSX_P) {
+    const attempt = function (sri) {
+      return new Promise(function (res, rej) {
+        const sc = document.createElement('script');
+        sc.src = BW_XLSX_URL;
+        if (sri) { sc.integrity = BW_XLSX_SRI; sc.crossOrigin = 'anonymous'; }
+        sc.onload = res; sc.onerror = function () { sc.remove(); rej(new Error('Excel library could not be loaded')); };
+        document.head.appendChild(sc);
+      });
+    };
+    BW_XLSX_P = attempt(true).catch(function () { return attempt(false); }).catch(function (e) { BW_XLSX_P = null; throw e; });
+  }
+  return BW_XLSX_P;
+}
+function bwNorm(k) { return String(k == null ? '' : k).toLowerCase().replace(/[^a-z0-9]/g, ''); }
+function bwCell(row, names) {
+  const m = {}; Object.keys(row || {}).forEach(function (k) { m[bwNorm(k)] = row[k]; });
+  for (let i = 0; i < names.length; i++) { const v = m[bwNorm(names[i])]; if (v !== undefined && String(v).trim() !== '') return String(v).trim(); }
+  return '';
+}
+function bwReset() {
+  BW.ok = false; $('bwSave').disabled = true; $('bwSummary').textContent = ''; $('bwWarn').innerHTML = ''; $('bwResult').innerHTML = '';
+}
+function bwSheetRows(ws) {
+  const a = XLSX.utils.sheet_to_json(ws, { header: 1, raw: false, dateNF: 'yyyy-mm-dd', defval: '', blankrows: false });
+  if (a.length < 2) return [];
+  const heads = a[0].map(function (h) { return String(h).trim(); });
+  return a.slice(1).filter(function (r) { return r.some(function (c) { return String(c).trim() !== ''; }); }).map(function (r) {
+    const o = {}; heads.forEach(function (h, i) { if (h) o[h] = r[i] == null ? '' : String(r[i]).trim(); }); return o;
+  });
+}
+async function bwReadFile(file) {
+  bwReset(); BW.rows = null; $('bwCheck').disabled = true; $('bwFound').textContent = '';
+  if (!file) return;
+  try {
+    await bwLoadXlsx();
+    const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
+    const found = {}, notes = [];
+    wb.SheetNames.forEach(function (n) {
+      const def = BW_SHEETS.find(function (d) { return d.names.indexOf(n.trim().toLowerCase()) !== -1; });
+      if (def) found[def.kind] = bwSheetRows(wb.Sheets[n]);
+      else notes.push('"' + n + '" ignored (not one of Sections / Staff / Activities / Workflows)');
+    });
+    BW.rows = found;
+    const parts = BW_SHEETS.map(function (d) { return d.label + ': ' + (found[d.kind] ? found[d.kind].length + ' row(s)' : 'sheet not found'); });
+    const over = BW_SHEETS.filter(function (d) { return found[d.kind] && found[d.kind].length > 500; });
+    $('bwFound').innerHTML = esc(parts.join('  |  ')) + (notes.length ? '<br><span style="color:#8a6d1d">' + notes.map(esc).join('<br>') + '</span>' : '') +
+      (over.length ? '<br><span style="color:#c62828">More than 500 rows in: ' + over.map(function (d) { return esc(d.label); }).join(', ') + ' - split the sheet.</span>' : '');
+    const total = BW_SHEETS.reduce(function (n, d) { return n + (found[d.kind] ? found[d.kind].length : 0); }, 0);
+    $('bwCheck').disabled = !total || over.length > 0;
+  } catch (e) { toast(e.message, true); }
+}
+// A dependent row (Staff -> Section, Workflow -> Activity / Section) cannot find something that this same workbook
+// is about to create. That is not an error: it is checked again for real when the earlier sheet has been saved.
+function bwWaitRule(kind, msg, secSet, actSet) {
+  let m;
+  if (kind === 'Staff' && (m = msg.match(/^Unknown Section "(.+)" - upload/))) return secSet[m[1].toLowerCase()];
+  if (kind === 'Workflow') {
+    if ((m = msg.match(/^Activity "(.+)" not found/))) return actSet[m[1].toLowerCase()];
+    if ((m = msg.match(/^Unknown Section: (.+?)\. Add it/))) return secSet[m[1].toLowerCase()];
+  }
+  return false;
+}
+async function bwRun(commit) {
+  const dept = $('bwDept').value;
+  if (!dept) { toast('Select a department', true); return; }
+  if (!BW.rows) { toast('Choose the Excel file first', true); return; }
+  const dn = (DEPTS.find(function (d) { return d.deptId === dept; }) || {}).name || dept;
+  const counts = BW_SHEETS.map(function (d) { return d.label + ' ' + (BW.rows[d.kind] ? BW.rows[d.kind].length : 0); }).join(', ');
+  if (commit && !confirm('Save to ' + dn + ' (' + dept + ')?\n' + counts + '\nSheets are saved in order. Existing rows are skipped.')) return;
+  $('bwCheck').disabled = $('bwSave').disabled = true;
+  const secSet = {}, actSet = {};
+  (BW.rows.Section || []).forEach(function (r) { const v = bwCell(r, ['Section Name', 'Section', 'Department']); if (v) secSet[v.toLowerCase()] = true; });
+  (BW.rows.Activity || []).forEach(function (r) {
+    const c = bwCell(r, ['Activity Code', 'Code']), n = bwCell(r, ['Activity Name', 'Activity']);
+    if (c) actSet[c.toLowerCase()] = true; if (n) actSet[n.toLowerCase()] = true;
+  });
+  const col = { OK: '#2e7d32', SKIP: '#777', ERROR: '#c62828', WAIT: '#8a6d1d' };
+  let html = '', hard = 0, okN = 0, stopped = false; const warns = [];
+  try {
+    for (let k = 0; k < BW_SHEETS.length && !stopped; k++) {
+      const d = BW_SHEETS[k], rows = BW.rows[d.kind];
+      if (!rows || !rows.length) continue;
+      let r;
+      try { r = await hr1('bulkUploadMasters', { kind: d.kind, rows: rows, commit: commit }, dept); }
+      catch (e) {
+        if (commit && /every row already exists/i.test(e.message)) { html += '<h4>' + esc(d.label) + ': nothing new (all rows already exist)</h4>'; continue; }
+        html += '<h4 style="color:#c62828">' + esc(d.label) + ': ' + (commit ? 'STOPPED - ' : '') + esc(e.message) + '</h4>';
+        if (commit) html += '<p style="font-size:13px">Sheets before this one were saved. Fix the file and run Check All again - rows already saved are skipped.</p>';
+        hard++; stopped = true; break;
+      }
+      const res = r.results.map(function (x) {
+        return (!commit && x.status === 'ERROR' && bwWaitRule(d.kind, x.message, secSet, actSet))
+          ? { line: x.line, status: 'WAIT', message: x.message + ' (will be checked after the earlier sheet is saved)' } : x;
+      });
+      const c = { OK: 0, SKIP: 0, ERROR: 0, WAIT: 0 }; res.forEach(function (x) { c[x.status] = (c[x.status] || 0) + 1; });
+      hard += c.ERROR; okN += c.OK + c.WAIT;
+      (r.warnings || []).forEach(function (w) { warns.push(d.label + ': ' + w); });
+      html += '<h4 style="margin:12px 0 4px">' + esc(d.label) + ' - ' + (r.committed ? 'SAVED: ' : '') + c.OK + ' to create, ' + c.SKIP + ' exist (skipped), ' +
+        c.WAIT + ' waiting for earlier sheet, ' + c.ERROR + ' error(s), of ' + rows.length + '</h4>' +
+        '<div class="tablewrap"><table><thead><tr><th>Line</th><th>Result</th><th>Details</th></tr></thead><tbody>' +
+        res.map(function (x) { return '<tr><td>' + esc(x.line) + '</td><td style="color:' + (col[x.status] || '#333') + ';font-weight:600">' + esc(x.status) + '</td><td>' + esc(x.message) + '</td></tr>'; }).join('') +
+        '</tbody></table></div>';
+    }
+  } finally {
+    $('bwResult').innerHTML = html;
+    $('bwWarn').innerHTML = warns.map(esc).join('<br>');
+    $('bwSummary').textContent = commit ? (hard ? 'Saving stopped - see below' : 'SAVED to ' + dn + '. Master data updated.') : (hard ? hard + ' error(s) - fix the Excel file and Check All again' : 'Check passed for ' + dn + ' - you can Save All');
+    if (commit && !hard) { toast('Saved to ' + dn); BW.ok = false; }
+    else BW.ok = !commit && !hard && okN > 0;
+    $('bwCheck').disabled = false; $('bwSave').disabled = !BW.ok;
+  }
+}
+$('bwDept').onchange = bwReset;
+$('bwFile').onchange = function () { bwReadFile(this.files && this.files[0]); };
+$('bwCheck').onclick = function () { bwRun(false); };
+$('bwSave').onclick = function () { bwRun(true); };
+$('bwTpl').onclick = async function () {
+  try {
+    await bwLoadXlsx();
+    const wb = XLSX.utils.book_new();
+    BW_SHEETS.forEach(function (d) {
+      const b = BU_COLUMNS[d.kind];
+      const ws = XLSX.utils.aoa_to_sheet([b.cols].concat(b.sample));
+      ws['!cols'] = b.cols.map(function (c) { return { wch: Math.max(14, c.length + 4) }; });
+      XLSX.utils.book_append_sheet(wb, ws, d.label);
+    });
+    XLSX.writeFile(wb, 'hr1-bulk-upload-template.xlsx');
+  } catch (e) { toast(e.message, true); }
+};
+
+/* restore a saved session after a page reload */
+(async function init() {
+  let saved = null;
+  try { saved = JSON.parse(sessionStorage.getItem(SESSION_KEY) || 'null'); } catch (e) {}
+  if (!(saved && saved.token)) { try { const m = JSON.parse(sessionStorage.getItem('kpi_session') || 'null'); if (m && m.token && m.isHR1 && !m.mustChangePassword) saved = m; } catch (e) {} }
+  if (saved && saved.token) {
+    SESSION = saved;
+    try { await enterApp(); return; } catch (e) { SESSION = null; }
+  }
+})();
+</script>
+</body>
+</html>
