@@ -1559,7 +1559,7 @@ function localDateStr(d) {
 /* ============================================================
    CONFIG — paste your deployed Apps Script Web App URL here
    ============================================================ */
-const API_URL = "https://script.google.com/macros/s/AKfycbxJOi5m10nofsPmdl2yodxIrxpGgDiyQufySfuTNVDVORExeT5n-wW9l5-4xfuZHfi1/exec";
+const API_URL = "https://script.google.com/macros/s/AKfycbwJHHaXRp3-_BpwhaRZFsAs1J1ML7JqpeSS9R65CUJzqohuCcPPHE1Ji91inIQYvtNW/exec";
 /*
  * Sri Narasu's Coffee Company Pvt Ltd
  * Stores Department - Staff Working Register & KPI Appraisal System
@@ -2541,6 +2541,7 @@ function _apiRelease() {
 // finished, so they get different ids and are both saved. The server
 // (handle() -> _runIdempotent_) is the authority: it stores the result per
 // (session user, action, reqId) under the script lock.
+const _inflightReads = new Map();    // read signature -> Promise (identical reads in flight share one request)
 const _inflightWrites = new Map();   // payload signature -> Promise
 const _unresolvedWrites = new Map(); // payload signature -> { reqId, t }
 const _UNRESOLVED_TTL_MS = 15 * 60 * 1000;
@@ -2561,6 +2562,16 @@ function _writeSignature(action, params) {
 function callApi(action, params, _retried, _transportRetry) {
   params = params || {};
   const isWrite = !/^get/.test(action) && action !== 'login' && action !== 'ping' && action !== 'warm';
+  // SPEED (1 Dec 2026): the same READ asked twice while the first is still running (Perf_Log showed two identical
+  // getManagerDashboardPanels at the same second, slowing each other) shares ONE request. Writes are never shared here.
+  if (!isWrite && action !== 'login' && action !== 'ping' && action !== 'warm' && !_retried && !_transportRetry) {
+    const rsig = hr1ViewDept() + '|' + _writeSignature(action, params);
+    const ex = _inflightReads.get(rsig);
+    if (ex) return ex.then(v => (v === undefined || v === null) ? v : JSON.parse(JSON.stringify(v)));
+    const pr = _callApiCore(action, params, _retried, _transportRetry).finally(() => { _inflightReads.delete(rsig); });
+    _inflightReads.set(rsig, pr);
+    return pr;
+  }
   if (!isWrite || params.reqId || _retried || _transportRetry) return _callApiCore(action, params, _retried, _transportRetry);
   const sig = _writeSignature(action, params);
   if (_inflightWrites.has(sig)) return _inflightWrites.get(sig); // double-click: same operation, don't send twice
