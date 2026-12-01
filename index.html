@@ -3069,9 +3069,12 @@ async function enterApp() {
 // Mirrors code.gs IDLE_TIMEOUT_SECONDS (the real idle-logout threshold, now
 // backed by PropertiesService so it can safely exceed CacheService's 6h
 // cap). Keep these two numbers in sync if you tune the backend value.
-const IDLE_TOTAL_MS = 10 * 60 * 60 * 1000;     // 10 hours, same as backend IDLE_TIMEOUT_SECONDS
-const IDLE_WARNING_LEAD_MS = 30 * 60 * 1000;   // show modal 30 min before expiry
-const IDLE_WARNING_AT_MS = IDLE_TOTAL_MS - IDLE_WARNING_LEAD_MS;
+// Dec 2026 (audit fix 1): HR / Manager get a short idle limit (60 min), Staff keep 10 h. MUST match backend
+// IDLE_TIMEOUT_BY_ROLE / IDLE_TIMEOUT_SECONDS in Code.gs.
+const IDLE_BY_ROLE_MS = { HR: 60 * 60 * 1000, Manager: 60 * 60 * 1000 };
+const IDLE_DEFAULT_MS = 10 * 60 * 60 * 1000;
+function idleTotalMs_() { return (SESSION && IDLE_BY_ROLE_MS[SESSION.role]) || IDLE_DEFAULT_MS; }
+function idleWarnLeadMs_() { return Math.min(30 * 60 * 1000, Math.floor(idleTotalMs_() / 4)); } // 15 min before a 60-min limit
 
 let lastActivityAt = Date.now();
 let idleCheckTimer = null;
@@ -3106,6 +3109,8 @@ function stopIdleWatch() {
 function checkIdle() {
   if (!SESSION) return;
   const idleFor = Date.now() - lastActivityAt;
+  const IDLE_TOTAL_MS = idleTotalMs_();
+  const IDLE_WARNING_AT_MS = IDLE_TOTAL_MS - idleWarnLeadMs_();
   if (idleFor >= IDLE_TOTAL_MS) {
     // Truly expired server-side by now too - log out cleanly rather than
     // waiting for the next action to fail with a raw error.
@@ -3178,7 +3183,7 @@ function initNotifications() {
   // PERF (Sep 2026, item 2): was every 60s for every logged-in user, even
   // with the tab in the background. Now every 3 minutes, skipped while the
   // tab is hidden, and refreshed once immediately when the tab is shown again.
-  notifPollTimer = setInterval(() => { if (!document.hidden) loadNotifications(); }, 180000);
+  notifPollTimer = setInterval(() => { if (!document.hidden) loadNotifications(); }, 300000);
   if (!window._notifVisHooked) {
     window._notifVisHooked = true;
     document.addEventListener('visibilitychange', () => { if (!document.hidden && SESSION) loadNotifications(); });
@@ -3188,7 +3193,7 @@ function initNotifications() {
 async function loadNotifications() {
   if (!SESSION || NOTIF_BELL_ROLES.indexOf(SESSION.role) === -1) return;
   let notifs = [];
-  try { notifs = await callApi('getNotifications', {}); } catch (e) { return; } // silent - bell isn't critical path
+  try { notifs = await callApi('getNotifications', { passive: true }); } catch (e) { return; } // silent - bell isn't critical path
   LAST_NOTIFS = notifs;
   const unreadCount = notifs.filter(n => !n.read).length;
   const badge = document.getElementById('notifBadge');
