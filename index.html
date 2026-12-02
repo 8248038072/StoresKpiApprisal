@@ -2648,7 +2648,7 @@ async function _callApiCore(action, params, _retried, _transportRetry) {
   if (_slotHeld) await _apiAcquire();
   const _ctrl = new AbortController();
   const _abortTimer = _noAbort ? null :
-    setTimeout(() => _ctrl.abort(), (_isRead ? 8000 : (action === 'bulkUploadMasters' ? 120000 : 30000)) + transportAttempt * 6000);
+    setTimeout(() => _ctrl.abort(), (_isRead ? 8000 : 30000) + transportAttempt * 6000);
   try {
     res = await fetch(API_URL, {
       method: 'POST',
@@ -6106,7 +6106,7 @@ function buDownloadTemplate() {
 function buParse(text) {
   text = String(text || '').replace(/^﻿/, '');
   const first = text.split(/\r?\n/)[0] || '';
-  const d = first.indexOf('\t') !== -1 ? '\t' : (first.indexOf(';') !== -1 && first.indexOf(',') === -1 ? ';' : ',');
+  const d = first.indexOf('\t') !== -1 ? '\t' : ',';
   const out = []; let row = [], cur = '', q = false;
   for (let i = 0; i < text.length; i++) {
     const ch = text[i];
@@ -6125,19 +6125,8 @@ function buParse(text) {
 function buFileChosen(inp) {
   const f = inp.files && inp.files[0]; if (!f) return;
   const rd = new FileReader();
-  rd.onload = () => {
-    const buf = new Uint8Array(rd.result);
-    let text;
-    if (buf[0] === 0xFF && buf[1] === 0xFE) text = new TextDecoder('utf-16le').decode(buf);       // UTF-16 (Excel "Unicode Text")
-    else if (buf[0] === 0xFE && buf[1] === 0xFF) text = new TextDecoder('utf-16be').decode(buf);
-    else { try { text = new TextDecoder('utf-8', { fatal: true }).decode(buf); } catch (e) { text = new TextDecoder('windows-1252').decode(buf); } } // plain ANSI CSV
-    document.getElementById('buText').value = text;
-    document.getElementById('buSaveBtn').disabled = true;
-    document.getElementById('buResultCard').style.display = 'none';
-    inp.value = ''; // so choosing the SAME file again (after fixing it) fires onchange again
-  };
-  rd.onerror = () => toast('Could not read the file. Please try again.');
-  rd.readAsArrayBuffer(f);
+  rd.onload = () => { document.getElementById('buText').value = rd.result; document.getElementById('buSaveBtn').disabled = true; };
+  rd.readAsText(f);
 }
 async function buRun(commit) {
   const kind = document.getElementById('buKind').value;
