@@ -1445,7 +1445,7 @@ main.content{
         <p class="view-sub">HR creates and maintains logins for staff. Each new or reset account gets its own random one-time password (shown once, only to you) and must choose a new password at first login. Passwords are never shown or stored in plain text.</p>
         <div class="card">
           <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin-bottom:10px;">
-            <div><label for="laSearch">Search</label><input type="text" id="laSearch" placeholder="Name / ID / User ID" oninput="renderLoginAccounts()"></div>
+            <div><label for="laSearch">Search</label><input type="text" id="laSearch" placeholder="Name / ID / User ID" oninput="renderLoginAccountsDebounced_()"></div>
             <div><label for="laSection">Section</label><select id="laSection" onchange="renderLoginAccounts()"></select></div>
             <label style="display:flex;gap:6px;align-items:center;margin:0 6px 8px;"><input type="checkbox" id="laNoLoginOnly" onchange="renderLoginAccounts()"> No login yet</label>
             <button class="btn btn-outline btn-sm" onclick="loadLoginAccounts()">↻ Refresh</button>
@@ -4973,6 +4973,8 @@ async function loadLoginAccounts() {
   sel.value = prev;
   renderLoginAccounts();
 }
+let _laTimer_ = null;
+function renderLoginAccountsDebounced_() { clearTimeout(_laTimer_); _laTimer_ = setTimeout(renderLoginAccounts, 150); }   // SPEED: no full table rebuild on every keystroke
 function renderLoginAccounts() {
   const q = document.getElementById('laSearch').value.trim().toLowerCase();
   const sec = document.getElementById('laSection').value;
@@ -7733,7 +7735,9 @@ async function runReport() {
     return;
   }
 
-  tbody.innerHTML = lastReportRows.map(r =>
+  // SPEED (Dec 2026): build the whole table body as ONE string and set innerHTML ONCE. The old code re-parsed the entire
+  // (possibly thousands of rows) tbody again for the totals row and for every rating-index line (innerHTML +=).
+  let _html = lastReportRows.map(r =>
     '<tr>' + def.columns.map(c => `<td>${repFmt(r[c.key], c.fmt, r, c)}</td>`).join('') + '</tr>'
   ).join('');
 
@@ -7744,16 +7748,17 @@ async function runReport() {
       if (tv[c.key] === undefined) return '<td></td>';
       return `<td><strong>${repFmt(tv[c.key], c.fmt || 'num')}</strong></td>`;
     }).join('');
-    tbody.innerHTML += `<tr style="background:var(--cream-100)">${totalsRow}</tr>`;
+    _html += `<tr style="background:var(--cream-100)">${totalsRow}</tr>`;
   } else if (def.totals && def.totals.length) {
     const totalsRow = def.columns.map((c, i) => {
       if (!def.totals.includes(c.key)) return i === 0 ? `<td><strong>${T('colTotal')}</strong></td>` : '<td></td>';
       const sum = lastReportRows.reduce((s, r) => s + (Number(r[c.key]) || 0), 0);
       return `<td><strong>${repFmt(Math.round(sum * 100) / 100, c.fmt || 'num')}</strong></td>`;
     }).join('');
-    tbody.innerHTML += `<tr style="background:var(--cream-100)">${totalsRow}</tr>`;
+    _html += `<tr style="background:var(--cream-100)">${totalsRow}</tr>`;
   }
-  repRatingIndexLines_(def).forEach(t => { tbody.innerHTML += `<tr><td colspan="${def.columns.length}" style="font-size:12px;color:var(--coffee-700);background:var(--cream-50);line-height:1.6">${escapeHtml(t)}</td></tr>`; });
+  repRatingIndexLines_(def).forEach(t => { _html += `<tr><td colspan="${def.columns.length}" style="font-size:12px;color:var(--coffee-700);background:var(--cream-50);line-height:1.6">${escapeHtml(t)}</td></tr>`; });
+  tbody.innerHTML = _html;
 }
 
 // Renders whichever of these fields are present on s - reports that only
