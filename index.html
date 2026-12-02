@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <!-- Non-render-blocking font stylesheet (display=swap): page paints with the fallback font first, Tamil font swaps in when ready. -->
-<link rel="prelad" as="style" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Tamil:wght@400;600;700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Tamil:wght@400;600;700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Tamil:wght@400;600;700&display=swap"></noscript>
 <style>
 :root{
@@ -422,7 +422,7 @@ main.content{
       <p id="cpForcedNote" style="display:none;color:var(--coffee-700);font-size:13px" data-i18n="mustChangePasswordNote">For security, please set a new password before continuing.</p>
       <div class="form-row">
         <div><label for="cpOldPassword" data-i18n="currentPassword">Current Password</label><input type="password" id="cpOldPassword"></div>
-        <div><label for="cpNewPassword" data-i18n="newPassword">New Password (min 8 characters, letters + numbers)</label><input type="password" id="cpNewPassword"></div>
+        <div><label for="cpNewPassword" data-i18n="newPassword">New Password (min 10 characters, letters + numbers)</label><input type="password" id="cpNewPassword"></div>
         <div><label for="cpConfirmPassword" data-i18n="confirmNewPassword">Confirm New Password</label><input type="password" id="cpConfirmPassword"></div>
       </div>
       <p id="cpError" style="color:#b00020;font-size:13px"></p>
@@ -1912,10 +1912,10 @@ const I18N = {
   cqDone: { en: "Qty corrected", ta: "அளவு திருத்தப்பட்டது" },
   mustChangePasswordNote: { en: "For security, please set a new password before continuing.", ta: "பாதுகாப்பிற்காக, தொடர்வதற்கு முன் புதிய கடவுச்சொல்லை அமைக்கவும்." },
   currentPassword: { en: "Current Password", ta: "தற்போதைய கடவுச்சொல்" },
-  newPassword: { en: "New Password (min 8 characters, letters + numbers)", ta: "புதிய கடவுச்சொல் (குறைந்தது 8 எழுத்துகள், எழுத்தும் எண்ணும் சேர்த்து)" },
+  newPassword: { en: "New Password (min 10 characters, letters + numbers)", ta: "புதிய கடவுச்சொல் (குறைந்தது 10 எழுத்துகள், எழுத்தும் எண்ணும் சேர்த்து)" },
   confirmNewPassword: { en: "Confirm New Password", ta: "புதிய கடவுச்சொல்லை உறுதிப்படுத்தவும்" },
   saveNewPassword: { en: "Save New Password", ta: "புதிய கடவுச்சொல்லை சேமி" },
-  passwordTooShort: { en: "New password must be at least 8 characters with letters and numbers", ta: "புதிய கடவுச்சொல் குறைந்தது 8 எழுத்துகள், எழுத்தும் எண்ணும் கலந்து இருக்க வேண்டும்" },
+  passwordTooShort: { en: "New password must be at least 10 characters with letters and numbers", ta: "புதிய கடவுச்சொல் குறைந்தது 10 எழுத்துகள், எழுத்தும் எண்ணும் கலந்து இருக்க வேண்டும்" },
   passwordsDontMatch: { en: "New password and confirmation do not match", ta: "புதிய கடவுச்சொல் மற்றும் உறுதிப்படுத்தல் பொருந்தவில்லை" },
   passwordChanged: { en: "Password changed successfully", ta: "கடவுச்சொல் வெற்றிகரமாக மாற்றப்பட்டது" },
   autoFillFromRegisters: { en: "⟳ Auto-fill from Attendance/Leave", ta: "⟳ வருகைப் பதிவு/விடுப்பிலிருந்து தானாக நிரப்பு" },
@@ -2648,7 +2648,7 @@ async function _callApiCore(action, params, _retried, _transportRetry) {
   if (_slotHeld) await _apiAcquire();
   const _ctrl = new AbortController();
   const _abortTimer = _noAbort ? null :
-    setTimeout(() => _ctrl.abort(), (_isRead ? 8000 : 30000) + transportAttempt * 6000);
+    setTimeout(() => _ctrl.abort(), (_isRead ? 8000 : (action === 'bulkUploadMasters' ? 120000 : 30000)) + transportAttempt * 6000);
   try {
     res = await fetch(API_URL, {
       method: 'POST',
@@ -2809,7 +2809,7 @@ async function submitChangePassword() {
   const errEl = document.getElementById('cpError');
   errEl.textContent = '';
   if (!oldPassword || !newPassword) { errEl.textContent = T('enterCreds'); return; }
-  if (newPassword.length < 8 || !/[A-Za-z]/.test(newPassword) || !/[0-9]/.test(newPassword)) { errEl.textContent = T('passwordTooShort'); return; }
+  if (newPassword.length < 10 || !/[A-Za-z]/.test(newPassword) || !/[0-9]/.test(newPassword)) { errEl.textContent = T('passwordTooShort'); return; }
   if (newPassword !== confirmPassword) { errEl.textContent = T('passwordsDontMatch'); return; }
   try {
     await callApi('changePassword', { oldPassword, newPassword });
@@ -6106,7 +6106,7 @@ function buDownloadTemplate() {
 function buParse(text) {
   text = String(text || '').replace(/^﻿/, '');
   const first = text.split(/\r?\n/)[0] || '';
-  const d = first.indexOf('\t') !== -1 ? '\t' : ',';
+  const d = first.indexOf('\t') !== -1 ? '\t' : (first.indexOf(';') !== -1 && first.indexOf(',') === -1 ? ';' : ',');
   const out = []; let row = [], cur = '', q = false;
   for (let i = 0; i < text.length; i++) {
     const ch = text[i];
@@ -6125,8 +6125,19 @@ function buParse(text) {
 function buFileChosen(inp) {
   const f = inp.files && inp.files[0]; if (!f) return;
   const rd = new FileReader();
-  rd.onload = () => { document.getElementById('buText').value = rd.result; document.getElementById('buSaveBtn').disabled = true; };
-  rd.readAsText(f);
+  rd.onload = () => {
+    const buf = new Uint8Array(rd.result);
+    let text;
+    if (buf[0] === 0xFF && buf[1] === 0xFE) text = new TextDecoder('utf-16le').decode(buf);       // UTF-16 (Excel "Unicode Text")
+    else if (buf[0] === 0xFE && buf[1] === 0xFF) text = new TextDecoder('utf-16be').decode(buf);
+    else { try { text = new TextDecoder('utf-8', { fatal: true }).decode(buf); } catch (e) { text = new TextDecoder('windows-1252').decode(buf); } } // plain ANSI CSV
+    document.getElementById('buText').value = text;
+    document.getElementById('buSaveBtn').disabled = true;
+    document.getElementById('buResultCard').style.display = 'none';
+    inp.value = ''; // so choosing the SAME file again (after fixing it) fires onchange again
+  };
+  rd.onerror = () => toast('Could not read the file. Please try again.');
+  rd.readAsArrayBuffer(f);
 }
 async function buRun(commit) {
   const kind = document.getElementById('buKind').value;
@@ -7876,7 +7887,7 @@ function printReport() {
   // Falls back to a fresh company/department-only line in the unlikely
   // case Print is somehow reached before that ran.
   const lh = lastReportMeta || { company: T('lhCompanyName'), dept: reportDeptText(''), meta: `${T('lhPreparedOn')}: ${new Date().toLocaleString()}` };
-  w.document.write(`<html><head><title>${title}</title><style>
+  w.document.write(`<html><head><title>${escapeHtml(title)}</title><style>
     body{font-family:Arial,sans-serif;padding:20px;} h2{margin-bottom:4px;}
     .lhCompany{font-size:16px;font-weight:700;margin-bottom:2px;} .lhDept{font-size:13px;margin-bottom:2px;} .lhMeta{font-size:11px;color:#555;margin-bottom:10px;}
     table{border-collapse:collapse;width:100%;font-size:12px;} th,td{border:1px solid #999;padding:5px 7px;text-align:left;}
