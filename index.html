@@ -6147,7 +6147,15 @@ async function buRun(commit) {
   const cb = document.getElementById('buCheckBtn'), sb = document.getElementById('buSaveBtn');
   cb.disabled = sb.disabled = true;
   try {
+    toast(commit ? 'Saving ' + rows.length + ' row(s)... please wait, this can take up to a minute.' : 'Checking ' + rows.length + ' row(s)...');
     const r = await callApi('bulkUploadMasters', { kind, rows, commit });
+    // A slow save can be retried automatically; the server then answers {success, replayed} WITHOUT the row-by-row result
+    // (too large to store). The rows WERE saved - say so instead of crashing on r.summary.
+    if (!r || !r.summary) {
+      toast('Saved. (Server replied to an automatic retry - press "Check" again to see that every row now shows as already existing.)');
+      document.getElementById('buText').value = ''; document.getElementById('buFile').value = ''; sb.disabled = true;
+      return;
+    }
     const sm = r.summary;
     document.getElementById('buResultCard').style.display = '';
     document.getElementById('buSummary').textContent = (r.committed ? '✅ SAVED - ' : 'Check result - ') +
