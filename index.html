@@ -5665,9 +5665,9 @@ async function loadAutoHR() {
   if (!hrNeedSection()) return;
   const tbody = document.querySelector('#autoHrTable tbody');
   tbody.innerHTML = '<tr><td colspan="19" class="empty">...</td></tr>';
+  loadAutoOverrideHistory();
   try { lastAutoHR = await callApi('getAutomaticHRAppraisal', hrActorParams(hrPeriodParams())); } catch (e) { toast(e.message); tbody.innerHTML = ''; return; }
   renderAutoHR();
-  loadAutoOverrideHistory();
 }
 function renderAutoHR() {
   const d = lastAutoHR; if (!d) return;
@@ -6497,26 +6497,34 @@ async function submitManualScoreEntry() {
   } catch (e) { toast(e.message); }
 }
 
+let manualScoresSeq_ = 0;
 async function loadManualScoresTable() {
   const p = hrPeriodParams();
   if (!p.periodLabel) return;
   if (!hrNeedSection(true)) return;
+  const seq = ++manualScoresSeq_;
   const _fullP = (p.from && p.to)
     ? callApi('getFullAppraisal', p).catch(() => null)
     : Promise.resolve(null);
   let rows = [];
   try { rows = await callApi('getManualScores', { periodLabel: p.periodLabel }); } catch (e) { toast(e.message); return; }
-  let trainingByStaff = {};
-  try {
-    const full = await _fullP;
-    if (full) full.forEach(a => trainingByStaff[a.staffId] = a.criteria.training);
-  } catch (e) { }
+  if (seq !== manualScoresSeq_) return;
   document.querySelector('#manualScoresTable tbody').innerHTML = rows.map(r => `
     <tr><td>${escapeHtml(r['Staff Name'])}</td><td>${escapeHtml(r['Present Days'])}</td><td>${escapeHtml(r['Leave Days'])}</td>
     <td>${escapeHtml(r['Late Entries'])}</td><td>${escapeHtml(r['Early Leaving Count'])}</td><td>${escapeHtml(r['Shift Compliance %'])}</td>
     <td>${escapeHtml(r['Discipline Rating'])}</td><td>${escapeHtml(r['Policy Compliance Rating'])}</td><td>${escapeHtml(r['Behaviour Rating'])}</td>
-    <td>${trainingByStaff[r['Staff ID']] !== undefined ? trainingByStaff[r['Staff ID']].toFixed(1) : '—'}</td><td>${escapeHtml(r['HR Remarks'] || '')}</td></tr>
+    <td data-training="${escapeHtml(r['Staff ID'])}">…</td><td>${escapeHtml(r['HR Remarks'] || '')}</td></tr>
   `).join('') || `<tr><td colspan="11" class="empty">${T('noManualScoresYet')}</td></tr>`;
+  const trainingByStaff = {};
+  try {
+    const full = await _fullP;
+    if (full) full.forEach(a => { if (a.criteria) trainingByStaff[a.staffId] = a.criteria.training; });
+  } catch (e) { }
+  if (seq !== manualScoresSeq_) return;
+  document.querySelectorAll('#manualScoresTable td[data-training]').forEach(td => {
+    const v = trainingByStaff[td.dataset.training];
+    td.textContent = (v === undefined || v === null) ? '—' : Number(v).toFixed(1);
+  });
 }
 
 
