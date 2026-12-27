@@ -430,7 +430,7 @@ a{color:var(--coffee-700);}
 
 <script>
 /* The web app this page talks to. MUST be the same URL as API_URL in index.html. */
-const API_URL = "https://script.google.com/macros/s/AKfycbxJOi5m10nofsPmdl2yodxIrxpGgDiyQufySfuTNVDVORExeT5n-wW9l5-4xfuZHfi1/exec";
+const API_URL = "https://script.google.com/macros/s/AKfycbwwRgSFkm9wjMYAlQzhoWHuRmt8kZ5zg37xTQEjv81NT58KvaeAeDb412goXkPJu7GSXw/exec";
 const SESSION_KEY = 'kpi_hr1_session';
 const PAGE_SIZE = 10;
 
@@ -455,7 +455,18 @@ function fmtDate(v) {
 }
 
 /* ---------------- API ---------------- */
-async function callApi(action, params, attempt) {
+// AUDIT FIX 6 (Dec 2026): session generation (see index.html). Replies from before a logout are dropped; 'session expired' errors still pass.
+let SESSION_GEN_ = 0;
+function callApi(action, params, attempt) {
+  const gen = SESSION_GEN_;
+  const p = _callApiInner(action, params, attempt);
+  if (action === 'login' || action === 'logout') return p;
+  return p.then(
+    v => (gen === SESSION_GEN_ ? v : new Promise(() => {})),
+    e => ((gen === SESSION_GEN_ || (e && e.sessionExpired)) ? Promise.reject(e) : new Promise(() => {}))
+  );
+}
+async function _callApiInner(action, params, attempt) {
   attempt = attempt || 0;
   params = Object.assign({}, params || {});
   if (action !== 'login' && SESSION && SESSION.token) params.token = SESSION.token;
@@ -468,20 +479,22 @@ async function callApi(action, params, attempt) {
     });
     rawText = await res.text();
   } catch (e) {
-    if (attempt < 2) { await new Promise(r => setTimeout(r, 500 * (attempt + 1))); return callApi(action, params, attempt + 1); }
+    if (attempt < 2) { await new Promise(r => setTimeout(r, 500 * (attempt + 1))); return _callApiInner(action, params, attempt + 1); }
     throw new Error('Could not reach the server. Please check your connection and try again.');
   }
   let out;
   try { out = JSON.parse(rawText); }
   catch (e) {
-    if (attempt < 2) { await new Promise(r => setTimeout(r, 500 * (attempt + 1))); return callApi(action, params, attempt + 1); }
+    if (attempt < 2) { await new Promise(r => setTimeout(r, 500 * (attempt + 1))); return _callApiInner(action, params, attempt + 1); }
     throw new Error('The server returned an unexpected response. Reload the page; if it continues, check that API_URL matches the current web app deployment.');
   }
   if (!out.ok) {
     if (out.sessionExpired) {
-      if (attempt < 3 && action !== 'login') { await new Promise(r => setTimeout(r, 500 * (attempt + 1))); return callApi(action, params, attempt + 1); }
+      if (attempt < 3 && action !== 'login') { await new Promise(r => setTimeout(r, 500 * (attempt + 1))); return _callApiInner(action, params, attempt + 1); }
+      try { sessionStorage.setItem('kpi_login_notice', 'Your session expired. Please log in again.'); } catch (e) {}
       logout();
-      throw new Error('Your session expired. Please log in again.');
+      const expErr = new Error('Your session expired. Please log in again.'); expErr.sessionExpired = true;
+      throw expErr;
     }
     const err = new Error(out.error || 'Unknown error');
     err.mustChangePassword = !!out.mustChangePassword;
@@ -533,14 +546,19 @@ async function enterApp() {
 }
 
 function logout() {
+  SESSION_GEN_++;   // every reply still in flight is now ignored
   const tok = SESSION && SESSION.token;
   SESSION = null; DEPTS = []; MASTER = null; CUR_DEPT = ''; UA = []; KS = { wfs: [], val: null }; AUD = []; AP = { tab: 'score', score: [] };
   sessionStorage.removeItem(SESSION_KEY);
   try { sessionStorage.removeItem('kpi_session'); sessionStorage.removeItem('kpi_masters'); sessionStorage.removeItem('kpi_dash'); } catch (e) {}   // same login as the main app - clear it there too
   $('app').hidden = true; $('loginScreen').hidden = false;
   $('loginPassword').value = '';
-  if (tok) { fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'logout', params: { token: tok } }) }).catch(() => {}); }
+  // AUDIT FIX 6: reload discards every table, form, modal and variable of the previous user; the server logout gets up to 1.5 s to finish first.
+  let done = false; const reload = () => { if (!done) { done = true; location.reload(); } };
+  setTimeout(reload, 1500);
+  if (tok) { fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'logout', params: { token: tok } }) }).then(reload, reload); } else { reload(); }
 }
+try { const _n = sessionStorage.getItem('kpi_login_notice'); if (_n) { sessionStorage.removeItem('kpi_login_notice'); const _e = $('loginError'); if (_e) _e.textContent = _n; } } catch (e) {}
 
 /* ---------------- navigation ---------------- */
 function showPage(name) {
@@ -1221,16 +1239,17 @@ async function apScore() {
     AP.score = await hr1('getFullAppraisal', p);
     if (!AP.score.length) { $('apBody').innerHTML = '<div class="empty">No active staff data for this section.</div>'; return; }
     $('apBody').innerHTML = '<table><thead><tr><th>Employee</th>' + AP_COLS.map(c => '<th class="num">' + esc(c[0]) + '</th>').join('') +
-      '<th class="num">HR(100)</th><th class="num">Bonus</th><th class="num">Memo</th><th class="num">HR final</th><th class="num">KPI %</th><th class="num">Final</th><th>Grade</th><th>Rating</th></tr></thead><tbody>' +
+      '<th class="num">HR(100)</th><th class="num">Bonus</th><th class="num">Memo</th><th class="num">HR final</th><th class="num">Stores KPI %</th><th class="num">Own Possible</th><th class="num">Own Earned</th><th class="num">Team Possible</th><th class="num">Team Earned</th><th class="num">Cover Earned</th><th class="num">Total Earned</th><th class="num">Approved Max</th><th class="num">C2 Approved Qty</th><th class="num">C2 Pending Qty</th><th class="num">C2 Rejected Qty</th><th class="num">C2 Returned Qty</th><th class="num">Final</th><th>Grade</th><th>Rating</th></tr></thead><tbody>' +
       AP.score.map(a => a.hrPending
-        ? '<tr><td>' + esc(a.staffName) + '</td><td colspan="' + (AP_COLS.length + 8) + '" style="color:#8a6d1d;background:#fff8e1">Pending: ' + (a.hrRatingPending ? 'HR rating not entered yet (manual scores).' : 'attendance not verified yet.') + '</td></tr>'
+        ? '<tr><td>' + esc(a.staffName) + '</td><td colspan="' + (AP_COLS.length + 19) + '" style="color:#8a6d1d;background:#fff8e1">Pending: ' + (a.hrRatingPending ? 'HR rating not entered yet (manual scores).' : 'attendance not verified yet.') + '</td></tr>'
         : '<tr><td>' + esc(a.staffName) + '</td>' + AP_COLS.map(c => '<td class="num">' + esc(apNum((a.criteria || {})[c[1]])) + '</td>').join('') +
-          '<td class="num">' + esc(apNum(a.hrScore)) + '</td><td class="num">' + (a.bonusMarks ? '+' + esc(a.bonusMarks) : '-') + '</td><td class="num">' + (a.memoDeduction ? '-' + esc(a.memoDeduction) : '-') +
-          '</td><td class="num">' + esc(apNum(a.hrFinalScore)) + '</td><td class="num">' + esc(apNum(a.storesKpiPct)) + '</td><td class="num"><strong>' + esc(apNum(a.combinedFinalScore)) + '</strong></td><td>' + esc(a.grade) + '</td><td>' + esc(a.finalRating) + '</td></tr>').join('') + '</tbody></table>';
+          '<td class="num" title="' + (a.trainingNormalizationApplied ? 'No eligible training record: remaining 90 marks normalized to 100 (Option A).' : '') + '">' + esc(apNum(a.hrScore)) + (a.trainingNormalizationApplied ? ' *' : '') + '</td><td class="num">' + (a.bonusMarks ? '+' + esc(a.bonusMarks) : '-') + '</td><td class="num">' + (a.memoDeduction ? '-' + esc(a.memoDeduction) : '-') +
+          '</td><td class="num">' + esc(apNum(a.hrFinalScore)) + '</td><td class="num">' + esc(apNum(a.storesKpiPct)) + '</td><td class="num">' + esc(apNum(a.storesKpiBreakdown && a.storesKpiBreakdown.ownPossible)) + '</td><td class="num">' + esc(apNum(a.storesKpiBreakdown && a.storesKpiBreakdown.ownEarned)) + '</td><td class="num">' + esc(apNum(a.storesKpiBreakdown && a.storesKpiBreakdown.teamPossible)) + '</td><td class="num">' + esc(apNum(a.storesKpiBreakdown && a.storesKpiBreakdown.teamEarned)) + '</td><td class="num">' + esc(apNum(a.storesKpiBreakdown && a.storesKpiBreakdown.coverEarned)) + '</td><td class="num">' + esc(apNum(a.storesKpiBreakdown && a.storesKpiBreakdown.totalEarned)) + '</td><td class="num">' + esc(apNum(a.storesKpiBreakdown && a.storesKpiBreakdown.approvedMaximum)) + '</td><td class="num">' + esc(apNum(a.storesKpiBreakdown && a.storesKpiBreakdown.unassignedWorkC2 && a.storesKpiBreakdown.unassignedWorkC2.approvedQty)) + '</td><td class="num">' + esc(apNum(a.storesKpiBreakdown && a.storesKpiBreakdown.unassignedWorkC2 && a.storesKpiBreakdown.unassignedWorkC2.pendingQty)) + '</td><td class="num">' + esc(apNum(a.storesKpiBreakdown && a.storesKpiBreakdown.unassignedWorkC2 && a.storesKpiBreakdown.unassignedWorkC2.rejectedQty)) + '</td><td class="num">' + esc(apNum(a.storesKpiBreakdown && a.storesKpiBreakdown.unassignedWorkC2 && a.storesKpiBreakdown.unassignedWorkC2.returnedQty)) + '</td><td class="num"><strong>' + esc(apNum(a.combinedFinalScore)) + '</strong></td><td>' + esc(a.grade) + '</td><td>' + esc(a.finalRating) + '</td></tr>').join('') + '</tbody></table>';
+    $('apNotes').innerHTML = '<div class="note" style="margin-top:8px">Training is optional each month. An asterisk (*) beside HR Score identifies a period with no eligible Training Register record, where the remaining 90 marks are normalized to 100 (Option A).</div>';
     try {
       const g = await hr1('getAttendanceGapReport', { from: p.from, to: p.to, section: p.section });
       const bad = (g.staff || []).filter(r => r.unmarkedDays > 0);
-      if (bad.length) $('apNotes').innerHTML = '<div style="margin-top:8px;padding:10px 12px;border:1px solid #e0a800;background:#fff8e1;border-radius:8px;font-size:13px"><strong>Attendance not marked on some working days (advisory):</strong><ul style="margin:6px 0 0 18px">' +
+      if (bad.length) $('apNotes').innerHTML += '<div style="margin-top:8px;padding:10px 12px;border:1px solid #e0a800;background:#fff8e1;border-radius:8px;font-size:13px"><strong>Attendance not marked on some working days (advisory):</strong><ul style="margin:6px 0 0 18px">' +
         bad.map(r => '<li>' + esc(r.staffName) + ': ' + esc(r.unmarkedDays) + ' day(s)</li>').join('') + '</ul></div>';
     } catch (e) { /* advisory only */ }
   } catch (e) { $('apBody').innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; }
@@ -1248,9 +1267,18 @@ async function apPending() {
 function apExport() {
   if (!AP.score.length) { toast('Run the appraisal first.', true); return; }
   const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
-  const head = ['Employee', 'Designation'].concat(AP_COLS.map(c => c[0]), ['HR(100)', 'Bonus', 'Memo', 'HR Final', 'KPI %', 'Final Score', 'Grade', 'Rating']);
+  const head = ['Employee', 'Designation'].concat(AP_COLS.map(c => c[0]), ['Training Applicable', 'Training Normalized', 'HR(100)', 'Bonus', 'Memo', 'HR Final', 'Stores KPI %', 'Own Possible', 'Own Earned', 'Team Possible', 'Team Earned', 'Cover Earned', 'Total Earned', 'Approved Max', 'C2 Approved Qty', 'C2 Pending Qty', 'C2 Rejected Qty', 'C2 Returned Qty', 'Final Score', 'Grade', 'Rating']);
   const rows = AP.score.map(a => [a.staffName, a.designation].concat(AP_COLS.map(c => (a.criteria || {})[c[1]]),
-    [a.hrPending ? 'Pending' : a.hrScore, a.bonusMarks, a.memoDeduction, a.hrPending ? 'Pending' : a.hrFinalScore, a.storesKpiPct, a.hrPending ? 'Pending' : a.combinedFinalScore, a.grade, a.hrPending ? 'Pending' : a.finalRating]));
+    [a.trainingApplicable ? 'Yes' : 'No', a.trainingNormalizationApplied ? 'Yes (90 to 100)' : 'No', a.hrPending ? 'Pending' : a.hrScore, a.bonusMarks, a.memoDeduction, a.hrPending ? 'Pending' : a.hrFinalScore, a.storesKpiPct,
+      a.storesKpiBreakdown && a.storesKpiBreakdown.ownPossible, a.storesKpiBreakdown && a.storesKpiBreakdown.ownEarned,
+      a.storesKpiBreakdown && a.storesKpiBreakdown.teamPossible, a.storesKpiBreakdown && a.storesKpiBreakdown.teamEarned,
+      a.storesKpiBreakdown && a.storesKpiBreakdown.coverEarned, a.storesKpiBreakdown && a.storesKpiBreakdown.totalEarned,
+      a.storesKpiBreakdown && a.storesKpiBreakdown.approvedMaximum,
+      a.storesKpiBreakdown && a.storesKpiBreakdown.unassignedWorkC2 && a.storesKpiBreakdown.unassignedWorkC2.approvedQty,
+      a.storesKpiBreakdown && a.storesKpiBreakdown.unassignedWorkC2 && a.storesKpiBreakdown.unassignedWorkC2.pendingQty,
+      a.storesKpiBreakdown && a.storesKpiBreakdown.unassignedWorkC2 && a.storesKpiBreakdown.unassignedWorkC2.rejectedQty,
+      a.storesKpiBreakdown && a.storesKpiBreakdown.unassignedWorkC2 && a.storesKpiBreakdown.unassignedWorkC2.returnedQty,
+      a.hrPending ? 'Pending' : a.combinedFinalScore, a.grade, a.hrPending ? 'Pending' : a.finalRating]));
   const csv = '﻿' + [head].concat(rows).map(r => r.map(q).join(',')).join('\r\n');
   const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
   const a = document.createElement('a'); a.href = url; a.download = 'HR_Appraisal_' + $('apSection').value + '_' + $('apPeriod').value + '.csv'; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
@@ -1425,7 +1453,7 @@ async function apRecog() {
     body.querySelectorAll('[data-rcdel]').forEach(b => b.onclick = () => {
       const id = b.dataset.rcdel;
       apConfirm('Delete Recognition', 'Delete recognition <strong>' + esc(id) + '</strong>? The bonus marks will be removed from the appraisal.', 'Delete', async () => {
-        await hr1('deleteRecognition', { recognitionId: id }); toast('Recognition deleted'); apRecog();
+        const reason = prompt('Reason for this deletion (required, min 5 characters, recorded in the Audit Log):'); if (!reason || reason.trim().length < 5) { toast('Delete cancelled - a reason of at least 5 characters is required.'); return; } await hr1('deleteRecognition', { recognitionId: id, reason: reason.trim() }); toast('Recognition deleted'); apRecog();
       });
     });
   } catch (e) { body.innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; }
@@ -1471,7 +1499,7 @@ async function apMemos() {
     body.querySelectorAll('[data-mmdel]').forEach(b => b.onclick = () => {
       const id = b.dataset.mmdel;
       apConfirm('Delete Memo', 'Delete memo <strong>' + esc(id) + '</strong>? Only memos without a final decision can be deleted.', 'Delete', async () => {
-        await hr1('deleteDisciplinaryAction', { memoId: id }); toast('Memo deleted'); apMemos();
+        const reason = prompt('Reason for this deletion (required, min 5 characters, recorded in the Audit Log):'); if (!reason || reason.trim().length < 5) { toast('Delete cancelled - a reason of at least 5 characters is required.'); return; } await hr1('deleteDisciplinaryAction', { memoId: id, reason: reason.trim(), confirmDelete: true }); toast('Memo deleted'); apMemos();
       });
     });
   } catch (e) { body.innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; }
@@ -1575,7 +1603,7 @@ async function apManualModal(p, sid) {
     const a = { staffId: sid, periodLabel: p.periodLabel, workingDays: g('msWd'), presentDays: g('msPd'), leaveDays: g('msLd'), permissionHours: g('msPh'),
       lateEntries: g('msLate'), earlyLeavingCount: g('msEarly'), shiftCompliancePct: g('msShift'), overtimeHours: g('msOt'),
       discipline: g('msDis'), policyCompliance: g('msPol'), behaviour: g('msBeh'), hrRemarksRating: g('msRem'), hrRemarks: $('msTxt').value.trim() };
-    if (a.presentDays > a.workingDays || a.leaveDays > a.workingDays || a.presentDays + a.leaveDays > a.workingDays) { $('mErr').textContent = 'Present + Leave days cannot exceed Working days.'; return; }
+    if (a.presentDays > a.workingDays) { $('mErr').textContent = 'Present days cannot exceed Working days (Working days exclude approved leave).'; return; }
     if (a.discipline > 10 || a.policyCompliance > 10 || a.behaviour > 10 || a.hrRemarksRating > 5) { $('mErr').textContent = 'Rating above its maximum.'; return; }
     closeModal();
     apConfirm('Save Manual Scores', esc(s['Staff Name']) + ' · ' + esc(p.periodLabel) + '<br>Discipline ' + a.discipline + ', Policy ' + a.policyCompliance + ', Behaviour ' + a.behaviour + ', Remarks ' + a.hrRemarksRating +
@@ -1734,7 +1762,7 @@ async function mtShow() {
     $('mtTable').querySelectorAll('[data-mts]').forEach(b => b.onclick = () => mtSet(b.dataset.mts, month));
     $('mtTable').querySelectorAll('[data-mtd]').forEach(b => b.onclick = () => {
       const id = b.dataset.mtd;
-      apConfirm('Remove monthly target', 'Remove target <strong>' + esc(id) + '</strong> for ' + esc(month) + '? The workflow goes back to its default target.', 'Remove', async () => { await hr1('deleteMonthlyTarget', { targetId: id }); toast('Target removed'); mtShow(); });
+      apConfirm('Remove monthly target', 'Remove target <strong>' + esc(id) + '</strong> for ' + esc(month) + '? The workflow goes back to its default target.', 'Remove', async () => { const reason = prompt('Reason for this deletion (required, min 5 characters, recorded in the Audit Log):'); if (!reason || reason.trim().length < 5) { toast('Delete cancelled - a reason of at least 5 characters is required.'); return; } await hr1('deleteMonthlyTarget', { targetId: id, reason: reason.trim() }); toast('Target removed'); mtShow(); });
     });
   } catch (e) { $('mtTable').innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; }
 }
