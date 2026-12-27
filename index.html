@@ -769,7 +769,7 @@ main.content{
           </div>
           <div class="form-row">
             <div><label for="addWfResp1">Primary Responsible Staff (Individual workflow only)</label><select id="addWfResp1"></select></div>
-            <div><label for="addWfResp2">Second / Backup Responsible Staff (optional; equal 50% share)</label><select id="addWfResp2"></select></div>
+            <div><label for="addWfResp2">Backup Responsible Staff (optional; Target 50:50, Weightage 50:50)</label><select id="addWfResp2"></select></div>
           </div>
           <label style="display:flex;align-items:center;gap:8px;margin:8px 0 4px;font-weight:600;"><input type="checkbox" id="addWfTeam"> Team workflow (Co-Staff basis) <span style="font-weight:400;color:var(--coffee-500);font-size:12px;">— tick if several staff do this job together; the Working Register will then show the Co-Staff checklist and the Weightage / Score is shared equally among them</span></label>
           <label style="display:block;margin:8px 0 4px;">Applicable Section(s) * <span style="font-weight:400;color:var(--coffee-500);font-size:12px;">— only staff of the ticked Section(s) will see this workflow in the Working Register</span></label>
@@ -800,8 +800,8 @@ main.content{
               <select id="editWfTeam"><option value="No">No - Individual</option><option value="Yes">Yes - Team / Co-Staff</option></select>
               <div id="editWfTeamNote" style="font-size:12px;color:var(--coffee-500);margin-top:4px;"></div></div>
             <div><label for="editWfResp1">Primary Responsible Staff (Individual workflow only)</label><select id="editWfResp1"></select></div>
-            <div><label for="editWfResp2">Second / Backup Responsible Staff (optional; equal 50% share)</label><select id="editWfResp2"></select>
-              <div style="font-size:12px;color:var(--coffee-500);margin-top:4px;">Only the chosen person(s) can log this workflow. With 2 persons the Target and Weightage are split equally. Leave both blank = anyone.</div></div>
+            <div><label for="editWfResp2">Backup Responsible Staff (optional; Target 50:50, Weightage 50:50)</label><select id="editWfResp2"></select>
+              <div style="font-size:12px;color:var(--coffee-500);margin-top:4px;">Only the chosen person(s) can log this workflow. With 2 persons, the Target and the workflow Weightage are both split 50:50. Leave both blank = anyone.</div></div>
           </div>
           <button class="btn btn-brown" onclick="saveWorkflowEdit()" data-i18n="saveChanges">Save Changes</button>
           <button class="btn btn-outline" onclick="closeWorkflowEdit()" data-i18n="cancelBtn">Cancel</button>
@@ -811,7 +811,7 @@ main.content{
       <section class="view" id="view-attendance">
         <h2 class="view-title" data-i18n="attendanceTitle">Attendance</h2>
         <p class="view-sub" data-i18n="attendanceSub">Mark daily attendance</p>
-        <div class="card">
+        <div class="card" id="attMarkCard">
           <div class="form-row">
             <div><label for="attDate" data-i18n="date">Date</label><input type="date" id="attDate"></div>
             <div><label for="attStatus" data-i18n="status">Status</label>
@@ -856,7 +856,7 @@ main.content{
       <section class="view" id="view-leave">
         <h2 class="view-title" data-i18n="leaveTitle">Leave</h2>
         <p class="view-sub" data-i18n="leaveSub">Apply for leave and track status</p>
-        <div class="card">
+        <div class="card" id="leaveApplyCard">
           <div class="form-row">
             <div><label for="lvFrom" data-i18n="from">From</label><input type="date" id="lvFrom"></div>
             <div><label for="lvTo" data-i18n="to">To</label><input type="date" id="lvTo"></div>
@@ -868,6 +868,106 @@ main.content{
         <div class="card">
           <div class="table-wrap"><table id="leaveTable"><thead><tr><th data-i18n="staff">Staff</th><th data-i18n="from">From</th><th data-i18n="to">To</th><th data-i18n="type">Type</th><th data-i18n="reason">Reason</th><th data-i18n="status">Status</th><th></th></tr></thead><tbody></tbody></table></div>
         </div>
+      </section>
+
+      <section class="view" id="view-attEntry">
+        <h2 class="view-title" data-i18n="aeTitle">Attendance &amp; Discipline Entry</h2>
+        <p class="view-sub" data-i18n="aeSub">Enter Late, Early Leaving, Permission or Absent for your staff. HR approves every entry before it counts.</p>
+        <div class="card">
+          <div class="form-row">
+            <div><label for="aeDate" data-i18n="date">Date</label><input type="date" id="aeDate"></div>
+            <div><label for="aeType" data-i18n="aeType">Entry Type</label>
+              <select id="aeType" onchange="aeTypeChanged()">
+                <option value="Late" data-i18n="aeTLate">Late Arrival</option><option value="Early Leaving" data-i18n="aeTEarly">Early Leaving</option>
+                <option value="Permission" data-i18n="aeTPermission">Permission</option><option value="Absent" data-i18n="aeTAbsent">Absent</option>
+              </select></div>
+          </div>
+          <div class="form-row" id="aeRowSA">
+            <div><label for="aeSched" id="aeSchedLbl" data-i18n="aeSched">Scheduled time</label><input type="time" id="aeSched" oninput="aeDurPreview()"></div>
+            <div><label for="aeActual" id="aeActualLbl" data-i18n="aeActual">Actual time</label><input type="time" id="aeActual" oninput="aeDurPreview()"></div>
+          </div>
+          <div class="form-row" id="aeRowFT" style="display:none">
+            <div><label for="aeFrom" data-i18n="aeFrom">From time</label><input type="time" id="aeFrom" oninput="aeDurPreview()"></div>
+            <div><label for="aeTo" data-i18n="aeTo">To time</label><input type="time" id="aeTo" oninput="aeDurPreview()"></div>
+          </div>
+          <div id="aeDur" style="font-size:12px;color:#6b5a4a;margin:4px 0"></div>
+          <div class="form-row">
+            <div style="grid-column:1/-1"><label for="aeReason" data-i18n="aeReason">Reason (required)</label><input type="text" id="aeReason" maxlength="500"></div>
+            <div style="grid-column:1/-1"><label for="aeRemarks" data-i18n="aeRemarks">Manager remarks</label><input type="text" id="aeRemarks" maxlength="500"></div>
+          </div>
+          <label data-i18n="aeStaffPick">Staff (select one or more)</label>
+          <label style="font-size:12px"><input type="checkbox" id="aeSelAll" onchange="aeSelectAll(this.checked)"> <span data-i18n="aeSelectAll">Select all</span></label>
+          <div id="aeStaffList" style="max-height:220px;overflow:auto;border:1px solid #d9c9b8;border-radius:8px;padding:6px;margin:4px 0 8px"></div>
+          <div style="font-size:12px;color:#8a6d1d" data-i18n="aeSelfNote">You cannot enter entries about yourself - ask HR.</div>
+          <button class="btn btn-outline" onclick="aeAddToList()" data-i18n="aeAdd">Add to list</button>
+        </div>
+        <div class="card">
+          <h3 style="font-size:14px;color:var(--coffee-700)" data-i18n="aeDraftTitle">Entries ready to submit</h3>
+          <div class="table-wrap"><table id="aeDraftTable"><thead><tr><th data-i18n="staff">Staff</th><th data-i18n="date">Date</th><th data-i18n="aeType">Entry Type</th><th data-i18n="aeColTimes">Times / Duration</th><th data-i18n="aeReason">Reason</th><th></th></tr></thead><tbody></tbody></table></div>
+          <button class="btn btn-brown" id="aeSubmitBtn" onclick="aeSubmit()" data-i18n="aeSubmit">Submit for HR Approval</button>
+        </div>
+        <div class="card" id="aeCorrectCard" style="display:none">
+          <h3 style="font-size:14px;color:var(--coffee-700)"><span data-i18n="aeCorrectTitle">Correct entry</span> <span id="aeCorrectId"></span></h3>
+          <div class="form-row">
+            <div><label for="aeCDate" data-i18n="date">Date</label><input type="date" id="aeCDate"></div>
+            <div id="aeCSA"><label for="aeCSched" data-i18n="aeSched">Scheduled time</label><input type="time" id="aeCSched"></div>
+            <div id="aeCSA2"><label for="aeCActual" data-i18n="aeActual">Actual time</label><input type="time" id="aeCActual"></div>
+            <div id="aeCFT"><label for="aeCFrom" data-i18n="aeFrom">From time</label><input type="time" id="aeCFrom"></div>
+            <div id="aeCFT2"><label for="aeCTo" data-i18n="aeTo">To time</label><input type="time" id="aeCTo"></div>
+          </div>
+          <div class="form-row"><div style="grid-column:1/-1"><label for="aeCReason" data-i18n="aeReason">Reason (required)</label><input type="text" id="aeCReason" maxlength="500"></div><div style="grid-column:1/-1"><label for="aeCRemarks" data-i18n="aeRemarks">Manager remarks</label><input type="text" id="aeCRemarks" maxlength="500"></div></div>
+          <button class="btn btn-brown" onclick="aeSubmitCorrection()" data-i18n="aeCorrectSubmit">Submit correction</button>
+          <button class="btn btn-outline" onclick="document.getElementById('aeCorrectCard').style.display='none'" data-i18n="cancel">Cancel</button>
+        </div>
+        <div class="card">
+          <h3 style="font-size:14px;color:var(--coffee-700)" data-i18n="aeMineTitle">My submitted entries</h3>
+          <div class="form-row">
+            <div><label for="aeFStaff" data-i18n="staff">Staff</label><select id="aeFStaff"></select></div>
+            <div><label for="aeFFrom" data-i18n="from">From</label><input type="date" id="aeFFrom"></div>
+            <div><label for="aeFTo" data-i18n="to">To</label><input type="date" id="aeFTo"></div>
+            <div><label for="aeFType" data-i18n="aeType">Entry Type</label><select id="aeFType"></select></div>
+            <div><label for="aeFStatus" data-i18n="status">Status</label><select id="aeFStatus"></select></div>
+          </div>
+          <button class="btn btn-outline" onclick="aeLoadMine()" data-i18n="aeFilter">Apply filters</button>
+          <div class="table-wrap"><table id="aeMyTable"><thead><tr><th data-i18n="aeColEntry">Entry ID</th><th data-i18n="staff">Staff</th><th data-i18n="date">Date</th><th data-i18n="aeType">Entry Type</th><th data-i18n="aeColTimes">Times / Duration</th><th data-i18n="aeReason">Reason</th><th data-i18n="status">Status</th><th data-i18n="aeColHrNote">HR note</th><th></th></tr></thead><tbody></tbody></table></div>
+        </div>
+        <div class="card" id="aeHistoryCard" style="display:none"><h3 style="font-size:14px;color:var(--coffee-700)" data-i18n="aeHistory">History</h3><div class="table-wrap"><table id="aeHistoryTable"><thead><tr><th>#</th><th data-i18n="aeColAction">Action</th><th data-i18n="status">Status</th><th data-i18n="aeColTimes">Times / Duration</th><th data-i18n="aeReason">Reason</th><th data-i18n="aeColBy">By</th><th data-i18n="aeColOn">On</th><th data-i18n="aeColHrNote">HR note</th></tr></thead><tbody></tbody></table></div></div>
+      </section>
+
+      <section class="view" id="view-attApproval">
+        <h2 class="view-title" data-i18n="apTitle">Attendance Approval (HR)</h2>
+        <p class="view-sub" data-i18n="apSub">Only HR-approved entries can count towards HR scoring. You cannot decide an entry you entered or one about yourself.</p>
+        <div class="card">
+          <div class="form-row">
+            <div><label for="apSection" data-i18n="apSection">Section</label><select id="apSection" onchange="apLoad()"></select></div>
+            <div><label for="apFrom" data-i18n="from">From</label><input type="date" id="apFrom"></div>
+            <div><label for="apTo" data-i18n="to">To</label><input type="date" id="apTo"></div>
+            <div><label for="apStaff" data-i18n="staff">Staff</label><select id="apStaff"></select></div>
+            <div><label for="apType" data-i18n="aeType">Entry Type</label><select id="apType"></select></div>
+            <div><label for="apStatus" data-i18n="status">Status</label><select id="apStatus"></select></div>
+          </div>
+          <button class="btn btn-brown" onclick="apLoad()" data-i18n="aeFilter">Apply filters</button>
+          <button class="btn btn-outline" onclick="apExport()" data-i18n="autoHrExport">Export .xlsx</button>
+          <button class="btn btn-outline" onclick="apRecon()" data-i18n="apRecon">Reconciliation report</button>
+          <div id="apCounts" style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0"></div>
+          <label for="apNote" data-i18n="apNote">Decision note (required for Reject, Return and Void)</label>
+          <textarea id="apNote" rows="2" maxlength="500"></textarea>
+          <button class="btn btn-brown" onclick="apBatchApprove()" data-i18n="apBatch">Approve selected</button>
+          <div id="apBatchResult" style="font-size:12px;margin:6px 0"></div>
+          <div class="table-wrap"><table id="apTable"><thead><tr><th></th><th data-i18n="aeColEntry">Entry ID</th><th data-i18n="staff">Staff</th><th data-i18n="date">Date</th><th data-i18n="aeType">Entry Type</th><th data-i18n="aeColTimes">Times / Duration</th><th data-i18n="aeReason">Reason</th><th data-i18n="aeColBy">By</th><th data-i18n="status">Status</th><th></th></tr></thead><tbody></tbody></table></div>
+        </div>
+        <div class="card" id="apReconCard" style="display:none"><h3 style="font-size:14px;color:var(--coffee-700)" data-i18n="apRecon">Reconciliation report</h3><div id="apReconBody" style="font-size:13px"></div></div>
+        <div class="card" id="apHistoryCard" style="display:none"><h3 style="font-size:14px;color:var(--coffee-700)" data-i18n="apHistoryTitle">Approval history</h3><div class="table-wrap"><table id="apHistoryTable"><thead><tr><th>#</th><th data-i18n="aeColAction">Action</th><th data-i18n="status">Status</th><th data-i18n="aeColTimes">Times / Duration</th><th data-i18n="aeReason">Reason</th><th data-i18n="aeColBy">By</th><th data-i18n="aeColOn">On</th><th data-i18n="aeColHrNote">HR note</th></tr></thead><tbody></tbody></table></div></div>
+        <div class="card">
+          <h3 style="font-size:14px;color:var(--coffee-700)" data-i18n="apMgrLeaveTitle">Manager leave requests (HR decides)</h3>
+          <div class="table-wrap"><table id="apMgrLeaveTable"><thead><tr><th data-i18n="staff">Staff</th><th data-i18n="from">From</th><th data-i18n="to">To</th><th data-i18n="type">Type</th><th data-i18n="reason">Reason</th><th></th></tr></thead><tbody></tbody></table></div>
+        </div>
+      </section>
+
+      <section class="view" id="view-myAttEntries">
+        <h2 class="view-title" data-i18n="myAttTitle">My Attendance Entries</h2>
+        <p class="view-sub" data-i18n="myAttSub">Late, Early Leaving, Permission and Absent entries recorded by your Manager and their HR decision.</p>
+        <div class="card"><div class="table-wrap"><table id="myAttTable"><thead><tr><th data-i18n="date">Date</th><th data-i18n="aeType">Entry Type</th><th data-i18n="aeColTimes">Times / Duration</th><th data-i18n="aeReason">Reason</th><th data-i18n="status">Status</th><th data-i18n="aeColHrNote">HR note</th></tr></thead><tbody></tbody></table></div></div>
       </section>
 
       <section class="view" id="view-myMemos">
@@ -972,6 +1072,7 @@ main.content{
           <button class="subtab-btn" data-subtab="hrGradeTrend" onclick="setHrTab('hrGradeTrend')">📅 Grade Trend</button>
           <button class="subtab-btn" data-subtab="hrDashboard" onclick="setHrTab('hrDashboard')" data-i18n="tabDeptDashboard">📈 Department Dashboard</button>
           <button class="subtab-btn" data-subtab="hrFormulaVerify" onclick="setHrTab('hrFormulaVerify')" data-i18n="formulaVerifyTitle">🔎 Formula Verification</button>
+          <button class="subtab-btn" data-subtab="hrAutoHR" onclick="setHrTab('hrAutoHR')" data-i18n="tabAutoHR">🤖 Automatic HR (Test)</button>
         </div>
 
         <div class="subview active" id="subview-hrScorecard">
@@ -980,9 +1081,10 @@ main.content{
               <h3 style="font-size:14px;color:var(--coffee-700)" data-i18n="scorecardHeader">Staff-Wise KPI Scorecard</h3>
               <button class="btn btn-outline btn-sm" onclick="exportFullAppraisal()" data-i18n="exportXlsx">Export .xlsx</button>
             </div>
+            <p class="view-sub" id="hrWeightNote" style="margin:0 0 6px"></p>
             <div class="table-wrap"><table id="hrScorecardTable"><thead><tr>
               <th data-i18n="employee">Employee</th><th data-i18n="attCol">Att.(15)</th><th data-i18n="leaveCol">Leave(8)</th><th data-i18n="permCol">Perm.(7)</th><th data-i18n="lateCol">Late(8)</th><th data-i18n="earlyCol">Early(7)</th><th data-i18n="shiftCol">Shift(10)</th><th data-i18n="discCol">Disc.(10)</th>
-              <th data-i18n="policyCol">Policy(10)</th><th data-i18n="behavCol">Behav.(10)</th><th data-i18n="trainCol">Train(10)</th><th data-i18n="remarksCol">Remarks(5)</th><th data-i18n="hr100Col">HR(100)</th><th data-i18n="bonus">Bonus</th><th data-i18n="memo">Memo</th><th data-i18n="hrFinalCol">HR Final</th><th data-i18n="storesPctCol">Stores %</th><th data-i18n="final">Final Score</th><th data-i18n="gradeCol">Grade</th><th data-i18n="rating">Rating</th>
+              <th data-i18n="policyCol">Policy(10)</th><th data-i18n="behavCol">Behav.(10)</th><th data-i18n="trainCol">Train(10)</th><th data-i18n="remarksCol">Remarks(5)</th><th data-i18n="hr100Col">HR(100)</th><th data-i18n="bonus">Bonus</th><th data-i18n="memo">Memo</th><th data-i18n="hrFinalCol">HR Final</th><th data-i18n="storesPctCol">Stores KPI %</th><th>Own Possible</th><th>Own Earned</th><th>Team Possible</th><th>Team Earned</th><th>Cover Earned</th><th>Total Earned</th><th>Approved Max</th><th>C2 Approved Qty</th><th>C2 Pending Qty</th><th>C2 Rejected Qty</th><th>C2 Returned Qty</th><th data-i18n="final">Final Score</th><th data-i18n="gradeCol">Grade</th><th data-i18n="rating">Rating</th>
             </tr></thead><tbody></tbody></table></div>
           </div>
         </div>
@@ -1058,13 +1160,13 @@ main.content{
               <div style="display:flex;align-items:flex-end">
                 <button type="button" class="btn btn-outline" onclick="msAutoFillFromRegisters()" data-i18n="autoFillFromRegisters">⟳ Auto-fill from Attendance/Leave</button>
               </div>
-              <div><label for="msWorkingDays" data-i18n="workingDays">Working Days</label><input type="number" id="msWorkingDays" min="0" step="1" value="0"></div>
+              <div><label for="msWorkingDays" data-i18n="workingDays" title="Excludes approved leave days / விடுப்பு நாட்கள் தவிர்த்து">Working Days</label><input type="number" id="msWorkingDays" min="0" step="1" value="0" title="Excludes approved leave days / விடுப்பு நாட்கள் தவிர்த்து"></div>
               <div><label for="msPresentDays" data-i18n="presentDays">Present Days</label><input type="number" id="msPresentDays" min="0" step="1" value="0"></div>
               <div><label for="msLeaveDays" data-i18n="leaveDays">Leave Days</label><input type="number" id="msLeaveDays" min="0" step="1" value="0"></div>
               <div><label for="msPermissionHours" data-i18n="permissionHours">Permission Hours</label><input type="number" id="msPermissionHours" min="0" step="0.5" value="0"></div>
               <div><label for="msLateEntries" data-i18n="lateEntries">Late Entries</label><input type="number" id="msLateEntries" min="0" step="1" value="0"></div>
               <div><label for="msEarlyLeaving" data-i18n="earlyLeavingCount">Early Leaving Count</label><input type="number" id="msEarlyLeaving" min="0" step="1" value="0"></div>
-              <div><label for="msShiftCompliance" data-i18n="shiftCompliancePct">Shift Compliance %</label><input type="number" id="msShiftCompliance" min="0" max="100" step="1" value="100"></div>
+              <div><label for="msShiftCompliance" data-i18n="shiftCompliancePct">Shift Compliance %</label><input type="number" id="msShiftCompliance" min="0" max="100" step="any" value="100"></div>
               <div><label for="msOvertimeHours" data-i18n="overtimeHours">Overtime Hours (optional, info only)</label><input type="number" id="msOvertimeHours" min="0" step="0.5" value="0"></div>
               <div><label for="msDiscipline" data-i18n="disciplineRating">Discipline (0–10)</label><input type="number" id="msDiscipline" min="0" max="10" step="0.5" value="0"></div>
               <div><label for="msPolicyCompliance" data-i18n="policyComplianceRating">Policy Compliance (0–10)</label><input type="number" id="msPolicyCompliance" min="0" max="10" step="0.5" value="0"></div>
@@ -1179,6 +1281,61 @@ main.content{
             <div class="card"><h3 style="margin-bottom:10px;font-size:14px;color:var(--coffee-700)" data-i18n="monthlyTrendChart">Monthly Trend (from saved snapshots)</h3><canvas id="chartTrend"></canvas></div>
           </div>
         </div>
+        <div class="subview" id="subview-hrAutoHR">
+          <h3 style="margin-bottom:4px;font-size:14px;color:var(--coffee-700)" data-i18n="autoHrTitle">Automatic HR Appraisal</h3>
+          <p class="view-sub" style="margin-bottom:8px" data-i18n="autoHrSub">Calculated from verified Attendance, Leave, Permission and Training. Manager Review fields come from the Manual Scores tab. Nothing here changes any score.</p>
+          <div id="autoHrBanner" style="display:none;margin:8px 0;padding:8px 12px;border:1px solid #e0a800;background:#fff8e1;border-radius:8px;font-size:13px;"></div>
+          <button class="btn btn-brown" onclick="loadAutoHR()" data-i18n="autoHrRun">▶ Calculate Automatic HR</button>
+          <button class="btn btn-outline" onclick="exportAutoHR()" data-i18n="autoHrExport">Export .xlsx</button>
+          <div style="font-size:12px;margin:8px 0;color:#6b5a4a" id="autoHrMax"></div>
+          <div class="table-wrap">
+            <table id="autoHrTable">
+              <thead><tr>
+                <th data-i18n="employee">Employee</th><th data-i18n="autoHrEmpId">Employee ID</th><th data-i18n="autoHrPeriod">Period</th>
+                <th data-i18n="autoHrAttAuto">Automatic Attendance (15)</th><th data-i18n="autoHrAttManual">Previous Manual Attendance</th><th data-i18n="autoHrAttDiff">Difference</th>
+                <th data-i18n="autoHrLeave">Leave (8)</th><th data-i18n="autoHrPerm">Permission (7)</th><th data-i18n="autoHrPunct">Punctuality (15)</th>
+                <th data-i18n="autoHrShift">Shift (10)</th><th data-i18n="autoHrTrain">Training (10)</th>
+                <th id="autoHrSubtotalHeader" data-i18n="autoHrSubtotal">Automatic Subtotal (65)</th><th data-i18n="autoHrReview">Manager Review (35)</th><th data-i18n="autoHrRevStatus">Manager Review Status</th>
+                <th data-i18n="autoHrTotal">Automatic HR Total</th><th data-i18n="autoHrComplete">Data Complete %</th><th data-i18n="autoHrOvStatus">Override Status</th><th data-i18n="autoHrStatus">HR Status</th><th></th>
+              </tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <div id="autoHrMissing" style="margin-top:10px;font-size:12px;color:#8a6d1d"></div>
+
+          <div class="card" id="cmpCard" style="margin-top:14px">
+            <h3 style="font-size:14px;color:var(--coffee-700)" data-i18n="cmpTitle">Manual vs Automatic: Seven-Component Comparison</h3>
+            <p class="view-sub" data-i18n="cmpSub">Both sides use the same existing Manual Row formulas. Difference should be 0 when the typed values equal the Attendance Register. Any difference is shown, never adjusted.</p>
+            <div id="cmpBanner" style="margin:8px 0;padding:8px 12px;border:1px solid #c9b8a8;background:#f7f1ea;border-radius:8px;font-size:13px;display:none"></div>
+            <button class="btn btn-brown" onclick="loadComponentComparison()" data-i18n="cmpRun">▶ Compare Manual vs Automatic</button>
+            <button class="btn btn-outline" onclick="exportComponentComparison()" data-i18n="autoHrExport">Export .xlsx</button>
+            <div id="cmpSummary" style="margin:8px 0;font-size:13px"></div>
+            <div class="table-wrap"><table id="cmpTable"><thead><tr>
+              <th data-i18n="employee">Employee</th><th data-i18n="cmpColComponent">Component</th><th data-i18n="cmpColManualIn">Existing Manual Value</th><th data-i18n="cmpColAutoIn">Automatic Value</th>
+              <th data-i18n="cmpColManualMarks">Existing Manual Marks</th><th data-i18n="cmpColAutoMarks">Automatic Marks</th><th data-i18n="cmpColDiff">Difference</th>
+              <th data-i18n="cmpColStatus">Calculation Status</th><th data-i18n="cmpColSource">Live Source</th><th data-i18n="cmpColReason">Reason</th>
+            </tr></thead><tbody></tbody></table></div>
+          </div>
+          <div class="card hr-edit-only" id="autoHrOverrideCard" style="display:none;margin-top:14px">
+            <h3 style="font-size:14px;color:var(--coffee-700)" data-i18n="autoHrOvTitle">Manager Override</h3>
+            <p class="view-sub" data-i18n="autoHrOvSub">HR requests with a reason; the Section Manager or HR1 approves or rejects. Nobody can decide an override of their own score.</p>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;align-items:end">
+              <div><label for="autoOvStaff" data-i18n="employee">Employee</label><input id="autoOvStaff" type="text" readonly></div>
+              <div><label for="autoOvAuto" data-i18n="autoHrOvAuto">Automatic HR Score</label><input id="autoOvAuto" type="text" readonly></div>
+              <div><label for="autoOvRevised" data-i18n="autoHrOvRevised">Revised HR Score</label><input id="autoOvRevised" type="number" min="0" max="100" step="0.01"></div>
+              <div style="grid-column:1/-1"><label for="autoOvReason" data-i18n="autoHrOvReason">Override Reason (required)</label><textarea id="autoOvReason" rows="2" maxlength="300"></textarea></div>
+              <div><button class="btn btn-brown" onclick="submitAutoOverride()" data-i18n="autoHrOvSubmit">Submit Override for Approval</button></div>
+            </div>
+          </div>
+          <div style="margin-top:14px">
+            <h3 style="font-size:14px;color:var(--coffee-700)" data-i18n="autoHrOvHistory">Override Audit History</h3>
+            <div class="table-wrap"><table id="autoHrOvTable"><thead><tr>
+              <th data-i18n="employee">Employee</th><th data-i18n="autoHrOvAuto">Automatic HR Score</th><th data-i18n="autoHrOvPrev">Previous</th><th data-i18n="autoHrOvNew">New</th>
+              <th data-i18n="autoHrOvReasonCol">Reason</th><th data-i18n="autoHrOvBy">Entered By</th><th data-i18n="autoHrStatus">HR Status</th><th data-i18n="autoHrOvDecided">Decided By</th><th></th>
+            </tr></thead><tbody></tbody></table></div>
+          </div>
+        </div>
+
         <div class="subview" id="subview-hrFormulaVerify">
           <h3 style="margin-bottom:4px;font-size:14px;color:var(--coffee-700)" data-i18n="formulaVerifyTitle">Formula Verification</h3>
           <p class="view-sub" style="margin-bottom:10px" data-i18n="formulaVerifySub">Manager/HR only - live check that every HR Appraisal formula is calculating correctly</p>
@@ -1388,7 +1545,7 @@ function localDateStr(d) {
   return `${y}-${m}-${dd}`;
 }
 
-const API_URL = "https://script.google.com/macros/s/AKfycbwaEVLmjV62i3zxd3XLZTPqVRlkIq7K1ctvbylQFQmscOXCLp72-MG2yrOTmVcm9t-Q/exec";
+const API_URL = "https://script.google.com/macros/s/AKfycbwwRgSFkm9wjMYAlQzhoWHuRmt8kZ5zg37xTQEjv81NT58KvaeAeDb412goXkPJu7GSXw/exec";
 
 let SESSION = null;
 
@@ -1430,6 +1587,14 @@ const I18N = {
   skTeamApproved: { en: "Team Approved (all staff)", ta: "Team ஒப்புதல் (அனைவரும்)" },
   skMyContribution: { en: "My Contribution", ta: "என் பங்களிப்பு" },
   skTeamSize: { en: "Staff in Team split", ta: "Team பிரிப்பில் உள்ளவர்கள்" },
+  skCoverExtraTitle: { en: "Cover Work Extra Marks", ta: "Cover வேலை கூடுதல் மதிப்பெண்" },
+  skRegularKpi: { en: "Regular KPI Score (Own + Team)", ta: "வழக்கமான KPI மதிப்பெண் (Own + Team)" },
+  skCoverExtraNote: { en: "Cover Work Extra Marks are shown separately. They are NOT added to the Regular KPI Score or the Final Appraisal Score.", ta: "Cover வேலை கூடுதல் மதிப்பெண் தனியாகக் காட்டப்படும்; வழக்கமான KPI மதிப்பெண் அல்லது இறுதி Appraisal மதிப்பெண்ணுடன் சேர்க்கப்படாது." },
+  skTmPeopleCnt: { en: "Participants (distinct)", ta: "பங்கேற்றவர்கள் (தனித்தனி)" },
+  skTmTotal: { en: "Team work marks", ta: "Team வேலை மதிப்பெண்" },
+  skTmPeople: { en: "participants", ta: "பங்கேற்றவர்கள்" },
+  skTmShare: { en: "your share", ta: "உங்கள் பங்கு" },
+  skTmNone: { en: "Did not participate - no marks for this Team work", ta: "பங்கேற்கவில்லை - இந்த Team வேலைக்கு மதிப்பெண் இல்லை" },
   skCoverWf: { en: "Cover Workflows Completed", ta: "முடித்த Cover Workflow-கள்" },
   skOrigResp: { en: "Original Responsible", ta: "அசல் பொறுப்பாளர்" },
   skActualCover: { en: "Actual Cover Staff", ta: "Cover செய்தவர்" },
@@ -1595,6 +1760,7 @@ const I18N = {
   lateStatus: { en: "Late", ta: "தாமதம்" },
   earlyLeavingStatus: { en: "Early Leaving", ta: "முன்கூட்டி வெளியேறுதல்" },
   verifyStatus: { en: "Verify Status", ta: "சரிபார்ப்பு நிலை" },
+  awaitingOtherVerify: { en: "Awaiting HR / other Manager", ta: "HR / வேறு மேலாளர் சரிபார்க்க வேண்டும்" },
   verifyAttendanceTitle: { en: "Verify Attendance", ta: "வருகையைச் சரிபார்" },
   verifyAttendanceSub: { en: "Check self-marked attendance against the Gate/Biometric register. This is a record-keeping check only - it does not change the Status or affect anyone's KPI score.", ta: "பணியாளர் தானே பதிவு செய்த வருகையை Gate/Biometric பதிவுடன் ஒப்பிட்டுச் சரிபார்க்கவும். இது ஒரு பதிவுத் தணிக்கை மட்டுமே - இது Status-ஐ மாற்றாது, யாருடைய KPI மதிப்பெண்ணையும் பாதிக்காது." },
   refresh: { en: "Refresh", ta: "புதுப்பி" },
@@ -1674,7 +1840,7 @@ const I18N = {
   tabDeptDashboard: { en: "📈 Department Dashboard", ta: "📈 துறை டாஷ்போர்டு" },
   scorecardHeader: { en: "Staff-Wise KPI Scorecard", ta: "பணியாளர் வாரியான KPI மதிப்பெண் அட்டை" },
   employee: { en: "Employee", ta: "பணியாளர்" },
-  attCol: { en: "Att.(10)", ta: "வருகை(10)" },
+  attCol: { en: "Att.(15)", ta: "வருகை(15)" },
   prodCol: { en: "Prod.(30)", ta: "உற்பத்தி(30)" },
   qualCol: { en: "Qual.(10)", ta: "தரம்(10)" },
   teamCol: { en: "Team(10)", ta: "குழு(10)" },
@@ -1705,6 +1871,7 @@ const I18N = {
   disciplineCompliance: { en: "Discipline &amp; Compliance", ta: "ஒழுங்கு &amp; இணக்கம்" },
   initiativeProblem: { en: "Initiative &amp; Problem Solving", ta: "முன்முயற்சி &amp; பிரச்சனை தீர்வு" },
   trainingSkill: { en: "Training Score (Automatic)", ta: "பயிற்சி மதிப்பெண் (தானியங்கி)" },
+  trainingNormalizationTip: { en: "No eligible training this period: the remaining 90 marks are normalized to 100 (Option A).", ta: "இந்த மாதத்தில் தகுதியான பயிற்சி பதிவு இல்லை: மீதமுள்ள 90 மதிப்பெண்கள் 100 ஆக விகிதப்படுத்தப்பட்டுள்ளன (Option A)." },
   trainingAutoCol: { en: "Train (auto)", ta: "பயிற்சி (தானியங்கி)" },
   serviceBehaviour: { en: "Service &amp; Behaviour", ta: "சேவை &amp; நடத்தை" },
   comments: { en: "Comments", ta: "கருத்துகள்" },
@@ -1866,10 +2033,10 @@ const I18N = {
   hr100Col: { en: "HR(100)", ta: "HR(100)" },
   hrFinalCol: { en: "HR Final", ta: "HR இறுதி" },
   colStoresRating: { en: "Stores Rating", ta: "ஸ்டோர்ஸ் மதிப்பீடு" },
-  storesCapNote: { en: "Stores cap", ta: "Stores வரம்பு" },
-  storesCapTip: { en: "Final rating limited to one level above the Stores rating. Rating by score", ta: "இறுதி மதிப்பீடு Stores மதிப்பீட்டை விட ஒரு நிலைக்கு மேல் போகாது. மதிப்பெண் அடிப்படையிலான மதிப்பீடு" },
+  storesCapNote: { en: "", ta: "" },
+  storesCapTip: { en: "Final rating is based on the combined score and is not capped by Stores rating.", ta: "இறுதி மதிப்பீடு மொத்த மதிப்பெண் அடிப்படையில் கணக்கிடப்படும்; Stores மதிப்பீட்டால் கட்டுப்படுத்தப்படாது." },
   colFairSharePct: { en: "Own Index %", ta: "சொந்த பொறுப்பு Index %" },
-  storesPctCol: { en: "Stores %", ta: "ஸ்டோர்ஸ் %" },
+  storesPctCol: { en: "Stores KPI %", ta: "Stores KPI %" },
   gradeCol: { en: "Grade", ta: "தரம்" },
   workingDays: { en: "Working Days", ta: "பணி நாட்கள்" },
   presentDays: { en: "Present Days", ta: "வந்த நாட்கள்" },
@@ -1908,6 +2075,13 @@ const I18N = {
   colRespPerson: { en: "Responsibility Person", ta: "பொறுப்பாளர்" },
   colFixedTarget: { en: "Fixed Monthly Target", ta: "நிர்ணய Target" },
   colRespWeightage: { en: "Responsibility Weightage", ta: "பொறுப்பு Weightage" },
+  colPrimaryResp: { en: "Primary Responsibility", ta: "முதன்மைப் பொறுப்பு" },
+  colBackupResp: { en: "Backup Responsibility", ta: "மாற்றுப் பொறுப்பு" },
+  colRespMax: { en: "Responsibility Max Marks", ta: "பொறுப்பு அதிகபட்ச மதிப்பெண்" },
+  colRespEarned: { en: "Earned Marks", ta: "பெற்ற மதிப்பெண்" },
+  colRespAch: { en: "Responsibility Achievement %", ta: "பொறுப்பு சாதனை %" },
+  colRespType: { en: "Responsibility", ta: "பொறுப்பு" },
+  colStaffTarget: { en: "Staff Target", ta: "Staff Target" },
   colActualPerformers: { en: "Actual Performer(s)", ta: "உண்மையில் செய்தவர்(கள்)" },
   colRemainingTarget: { en: "Remaining Target", ta: "மீதம் Target" },
   colNonParticipation: { en: "Participation Status", ta: "பங்கேற்பு நிலை" },
@@ -2023,6 +2197,179 @@ const I18N = {
   repNotSet: { en: "Not Set", ta: "அமைக்கப்படவில்லை" },
 
   formulaVerifyTitle: { en: "Formula Verification", ta: "ஃபார்முலா சரிபார்ப்பு" },
+  autoHrAttAuto: { en: "Automatic Attendance (15)", ta: "தானியங்கி வருகை (15)" },
+  autoHrAttManual: { en: "Previous Manual Attendance", ta: "முந்தைய கைமுறை வருகை" },
+  autoHrAttDiff: { en: "Difference", ta: "வித்தியாசம்" },
+  autoHrRevStatus: { en: "Manager Review Status", ta: "Manager மதிப்பாய்வு நிலை" },
+  autoHrRevEntered: { en: "Entered", ta: "பதிவு செய்யப்பட்டது" },
+  autoHrRevPending: { en: "Pending", ta: "நிலுவை" },
+  autoHrOvStatus: { en: "Override Status", ta: "Override நிலை" },
+  autoHrOvSApproved: { en: "Approved", ta: "அங்கீகரிக்கப்பட்டது" },
+  autoHrOvSNone: { en: "None", ta: "இல்லை" },
+  finalFormulaNote: { en: "Final Score = Stores KPI × {s}% + HR Score × {h}%", ta: "இறுதி மதிப்பெண் = Stores KPI × {s}% + HR மதிப்பெண் × {h}%" },
+  weightLegacyNote: { en: "(historical basis 70:30 - this period was appraised before the 80:20 change)", ta: "(பழைய அடிப்படை 70:30 - 80:20 மாற்றத்திற்கு முன் மதிப்பிடப்பட்ட காலம்)" },
+  cmpTitle: { en: "Manual vs Automatic: Seven-Component Comparison", ta: "கைமுறை vs தானியங்கி: ஏழு கூறுகள் ஒப்பீடு" },
+  cmpSub: { en: "Both sides use the same existing Manual Row formulas. Difference should be 0 when the typed values equal the Attendance Register. Any difference is shown, never adjusted.", ta: "இரு பக்கமும் ஏற்கனவே உள்ள Manual Row சூத்திரங்களையே பயன்படுத்துகின்றன. தட்டச்சு செய்த மதிப்புகள் Attendance Register-உடன் சமமாக இருந்தால் வித்தியாசம் 0 ஆக இருக்க வேண்டும். எந்த வித்தியாசமும் காட்டப்படும், மாற்றப்படாது." },
+  cmpRun: { en: "▶ Compare Manual vs Automatic", ta: "▶ கைமுறை vs தானியங்கி ஒப்பிடு" },
+  cmpSummaryLbl: { en: "Summary", ta: "சுருக்கம்" },
+  cmpAllMatch: { en: "All compared rows match (difference 0)", ta: "ஒப்பிட்ட அனைத்தும் பொருந்துகின்றன (வித்தியாசம் 0)" },
+  cmpHasDiff: { en: "Differences found - see Reason column (nothing was adjusted)", ta: "வித்தியாசங்கள் உள்ளன - காரணம் நெடுவரிசையைப் பார்க்கவும் (எதுவும் மாற்றப்படவில்லை)" },
+  cmpDisabled: { en: "Automatic scoring is DISABLED in Live: all seven components still use the Manual Row values. This screen is a comparison only.", ta: "தானியங்கி மதிப்பீடு Live-ல் முடக்கப்பட்டுள்ளது: ஏழு கூறுகளும் இன்னும் Manual Row மதிப்புகளையே பயன்படுத்துகின்றன. இது ஒப்பீட்டுத் திரை மட்டுமே." },
+  cmpColComponent: { en: "Component", ta: "கூறு" },
+  cmpColManualIn: { en: "Existing Manual Value", ta: "தற்போதைய கைமுறை மதிப்பு" },
+  cmpColAutoIn: { en: "Automatic Value", ta: "தானியங்கி மதிப்பு" },
+  cmpColManualMarks: { en: "Existing Manual Marks", ta: "தற்போதைய கைமுறை மதிப்பெண்" },
+  cmpColAutoMarks: { en: "Automatic Marks", ta: "தானியங்கி மதிப்பெண்" },
+  cmpColDiff: { en: "Difference", ta: "வித்தியாசம்" },
+  cmpColStatus: { en: "Calculation Status", ta: "கணக்கீட்டு நிலை" },
+  cmpColSource: { en: "Live Source", ta: "Live ஆதாரம்" },
+  cmpColReason: { en: "Reason", ta: "காரணம்" },
+  cmpSMatch: { en: "Match", ta: "பொருந்துகிறது" },
+  cmpSDiffers: { en: "Differs", ta: "வேறுபடுகிறது" },
+  cmpSPending: { en: "Pending Data", ta: "தரவு நிலுவை" },
+  cmpSNoManual: { en: "No Manual Row", ta: "Manual Row இல்லை" },
+  cmpManual: { en: "Manual", ta: "கைமுறை" },
+  cmpAutomatic: { en: "Automatic", ta: "தானியங்கி" },
+  cmpCWorking: { en: "Working Days", ta: "வேலை நாட்கள்" },
+  cmpCPresent: { en: "Present Days", ta: "வருகை நாட்கள்" },
+  cmpCAttendance: { en: "Attendance marks (Working + Present Days)", ta: "வருகை மதிப்பெண் (வேலை + வருகை நாட்கள்)" },
+  cmpCLeave: { en: "Leave", ta: "விடுப்பு" },
+  cmpCPermission: { en: "Permission", ta: "அனுமதி" },
+  cmpCLate: { en: "Late", ta: "தாமதம்" },
+  cmpCEarly: { en: "Early", ta: "முன்கூட்டியே புறப்பாடு" },
+  cmpCShift: { en: "Shift", ta: "ஷிப்ட்" },
+  aeTitle: { en: "Attendance & Discipline Entry", ta: "வருகை & ஒழுக்க பதிவு" },
+  aeSub: { en: "Enter Late, Early Leaving, Permission or Absent for your staff. HR approves every entry before it counts.", ta: "உங்கள் பணியாளர்களுக்கான தாமதம், முன்கூட்டிய புறப்பாடு, அனுமதி அல்லது வராமையைப் பதிவு செய்யவும். HR ஒப்புதல் அளித்த பின்னரே அது கணக்கில் சேரும்." },
+  aeType: { en: "Entry Type", ta: "பதிவு வகை" },
+  aeTLate: { en: "Late Arrival", ta: "தாமதமாக வருகை" },
+  aeTEarly: { en: "Early Leaving", ta: "முன்கூட்டியே புறப்பாடு" },
+  aeTPermission: { en: "Permission", ta: "அனுமதி" },
+  aeTAbsent: { en: "Absent", ta: "வராமை" },
+  aeSched: { en: "Scheduled time", ta: "திட்டமிட்ட நேரம்" },
+  aeActual: { en: "Actual time", ta: "உண்மையான நேரம்" },
+  aeSchedEnd: { en: "Scheduled end time", ta: "திட்டமிட்ட முடிவு நேரம்" },
+  aeActualLeave: { en: "Actual leaving time", ta: "உண்மையான புறப்பாட்டு நேரம்" },
+  aeFrom: { en: "From time", ta: "தொடக்க நேரம்" },
+  aeTo: { en: "To time", ta: "முடிவு நேரம்" },
+  aeDuration: { en: "Duration", ta: "கால அளவு" },
+  aeReason: { en: "Reason (required)", ta: "காரணம் (கட்டாயம்)" },
+  aeRemarks: { en: "Manager remarks", ta: "Manager குறிப்புகள்" },
+  aeStaffPick: { en: "Staff (select one or more)", ta: "பணியாளர்கள் (ஒன்று அல்லது பல)" },
+  aeSelectAll: { en: "Select all", ta: "அனைவரையும் தேர்ந்தெடு" },
+  aeSelfNote: { en: "You cannot enter entries about yourself - ask HR.", ta: "உங்களைப் பற்றிய பதிவை நீங்களே உள்ளிட முடியாது - HR-ஐ அணுகவும்." },
+  aeAdd: { en: "Add to list", ta: "பட்டியலில் சேர்" },
+  aeDraftTitle: { en: "Entries ready to submit", ta: "சமர்ப்பிக்கத் தயாரான பதிவுகள்" },
+  aeSubmit: { en: "Submit for HR Approval", ta: "HR ஒப்புதலுக்கு சமர்ப்பி" },
+  aeRemove: { en: "Remove", ta: "நீக்கு" },
+  aeSubmitted: { en: "{n} entries submitted for HR approval", ta: "{n} பதிவுகள் HR ஒப்புதலுக்கு அனுப்பப்பட்டன" },
+  aeMineTitle: { en: "My submitted entries", ta: "நான் சமர்ப்பித்த பதிவுகள்" },
+  aeColEntry: { en: "Entry ID", ta: "பதிவு எண்" },
+  aeColTimes: { en: "Times / Duration", ta: "நேரம் / கால அளவு" },
+  aeColHrNote: { en: "HR note", ta: "HR குறிப்பு" },
+  aeColAction: { en: "Action", ta: "செயல்" },
+  aeColBy: { en: "By", ta: "செய்தவர்" },
+  aeColOn: { en: "On", ta: "நேரம்" },
+  aeHistory: { en: "History", ta: "வரலாறு" },
+  aeWithdraw: { en: "Withdraw", ta: "திரும்பப் பெறு" },
+  aeCorrect: { en: "Correct & resubmit", ta: "திருத்தி மீண்டும் சமர்ப்பி" },
+  aeConfirmWithdraw: { en: "Withdraw this entry?", ta: "இந்த பதிவைத் திரும்பப் பெறவா?" },
+  aeCorrectTitle: { en: "Correct entry", ta: "பதிவைத் திருத்து" },
+  aeCorrectSubmit: { en: "Submit correction", ta: "திருத்தத்தை சமர்ப்பி" },
+  aeCorrected: { en: "Correction submitted for HR approval", ta: "திருத்தம் HR ஒப்புதலுக்கு அனுப்பப்பட்டது" },
+  aeWithdrawn: { en: "Entry withdrawn", ta: "பதிவு திரும்பப் பெறப்பட்டது" },
+  aeNeedDate: { en: "Select a date", ta: "தேதியைத் தேர்ந்தெடுக்கவும்" },
+  aeNeedStaff: { en: "Select at least one staff member", ta: "குறைந்தது ஒரு பணியாளரைத் தேர்ந்தெடுக்கவும்" },
+  aeNeedReason: { en: "Enter a reason (at least 5 characters)", ta: "காரணத்தை உள்ளிடவும் (குறைந்தது 5 எழுத்துகள்)" },
+  aeNeedTimes: { en: "Enter valid times", ta: "சரியான நேரங்களை உள்ளிடவும்" },
+  aeNothingToSubmit: { en: "Add at least one entry to the list first", ta: "முதலில் பட்டியலில் குறைந்தது ஒரு பதிவைச் சேர்க்கவும்" },
+  aeSPending: { en: "Pending Approval", ta: "ஒப்புதல் நிலுவை" },
+  aeSApproved: { en: "Approved", ta: "அங்கீகரிக்கப்பட்டது" },
+  aeSRejected: { en: "Rejected", ta: "நிராகரிக்கப்பட்டது" },
+  aeSReturned: { en: "Returned for Correction", ta: "திருத்தத்திற்காக திருப்பப்பட்டது" },
+  aeSWithdrawn: { en: "Withdrawn", ta: "திரும்பப் பெறப்பட்டது" },
+  aeSVoided: { en: "Voided", ta: "ரத்து செய்யப்பட்டது" },
+  aeAllStaff: { en: "All staff", ta: "அனைத்து பணியாளர்கள்" },
+  aeAllTypes: { en: "All types", ta: "அனைத்து வகைகள்" },
+  aeAllStatuses: { en: "All statuses", ta: "அனைத்து நிலைகள்" },
+  aeFilter: { en: "Apply filters", ta: "வடிகட்டு" },
+  apTitle: { en: "Attendance Approval (HR)", ta: "வருகை ஒப்புதல் (HR)" },
+  apSub: { en: "Only HR-approved entries can count towards HR scoring. You cannot decide an entry you entered or one about yourself.", ta: "HR அங்கீகரித்த பதிவுகள் மட்டுமே HR மதிப்பீட்டில் கணக்கிடப்படும். நீங்கள் உள்ளிட்ட பதிவையோ உங்களைப் பற்றிய பதிவையோ நீங்கள் முடிவு செய்ய முடியாது." },
+  apSection: { en: "Section", ta: "பிரிவு" },
+  apNote: { en: "Decision note (required for Reject, Return and Void)", ta: "முடிவு குறிப்பு (நிராகரிப்பு, திருப்பம், ரத்துக்கு கட்டாயம்)" },
+  apApprove: { en: "Approve", ta: "அங்கீகரி" },
+  apReject: { en: "Reject", ta: "நிராகரி" },
+  apReturn: { en: "Return for Correction", ta: "திருத்தத்திற்கு திருப்பு" },
+  apVoid: { en: "Void", ta: "ரத்து செய்" },
+  apBatch: { en: "Approve selected", ta: "தேர்ந்தெடுத்தவற்றை அங்கீகரி" },
+  apBatchDone: { en: "{ok} approved, {bad} refused", ta: "{ok} அங்கீகரிக்கப்பட்டது, {bad} மறுக்கப்பட்டது" },
+  apNeedNote: { en: "Enter a decision note (at least 10 characters)", ta: "முடிவு குறிப்பை உள்ளிடவும் (குறைந்தது 10 எழுத்துகள்)" },
+  apNothingSelected: { en: "Select at least one pending entry", ta: "குறைந்தது ஒரு நிலுவைப் பதிவைத் தேர்ந்தெடுக்கவும்" },
+  apPickSection: { en: "Please select a Section first", ta: "முதலில் ஒரு பிரிவைத் தேர்ந்தெடுக்கவும்" },
+  apDecided: { en: "Decision saved", ta: "முடிவு சேமிக்கப்பட்டது" },
+  apConfirmVoid: { en: "Void this approved entry? It will stop counting (the history stays).", ta: "அங்கீகரிக்கப்பட்ட இந்த பதிவை ரத்து செய்யவா? இது கணக்கில் வராது (வரலாறு இருக்கும்)." },
+  apOldest: { en: "Oldest pending", ta: "மிகப் பழைய நிலுவை" },
+  apOldStillCounts: { en: "earlier approved version still counts", ta: "முந்தைய அங்கீகரிக்கப்பட்ட பதிப்பு தொடர்ந்து கணக்கில் உள்ளது" },
+  apRecon: { en: "Reconciliation report", ta: "ஒப்பீட்டு அறிக்கை" },
+  apHistoryTitle: { en: "Approval history", ta: "ஒப்புதல் வரலாறு" },
+  apRcRegNoEntry: { en: "Register shows the event but there is no approved entry", ta: "Register-ல் உள்ளது ஆனால் அங்கீகரிக்கப்பட்ட பதிவு இல்லை" },
+  apRcEntryNoReg: { en: "Approved entry but the register differs", ta: "அங்கீகரிக்கப்பட்ட பதிவு உள்ளது ஆனால் Register வேறுபடுகிறது" },
+  apRcLeave: { en: "Entries on Approved Leave days", ta: "அங்கீகரிக்கப்பட்ட விடுப்பு நாட்களில் உள்ள பதிவுகள்" },
+  apRcDup: { en: "Duplicate approved entries", ta: "இரட்டை அங்கீகரிக்கப்பட்ட பதிவுகள்" },
+  apRcCovered: { en: "Covered by Permission (not scored)", ta: "அனுமதியால் ஈடுசெய்யப்பட்டவை (மதிப்பிடப்படாது)" },
+  apRcOpen: { en: "Entries not yet approved", ta: "இன்னும் அங்கீகரிக்கப்படாத பதிவுகள்" },
+  apMgrLeaveTitle: { en: "Manager leave requests (HR decides)", ta: "Manager விடுப்பு கோரிக்கைகள் (HR முடிவு செய்யும்)" },
+  apNoMgrLeave: { en: "No pending Manager leave requests", ta: "நிலுவையில் Manager விடுப்பு கோரிக்கைகள் இல்லை" },
+  myAttTitle: { en: "My Attendance Entries", ta: "எனது வருகை பதிவுகள்" },
+  myAttSub: { en: "Late, Early Leaving, Permission and Absent entries recorded by your Manager and their HR decision.", ta: "உங்கள் Manager பதிவு செய்த தாமதம், முன்கூட்டிய புறப்பாடு, அனுமதி, வராமை பதிவுகளும் அவற்றின் HR முடிவும்." },
+  tabAutoHR: { en: "🤖 Automatic HR (Test)", ta: "🤖 தானியங்கி HR (சோதனை)" },
+  autoHrTitle: { en: "Automatic HR Appraisal", ta: "தானியங்கி HR மதிப்பீடு" },
+  autoHrSub: { en: "Calculated from verified Attendance, Leave, Permission and Training. Manager Review fields come from the Manual Scores tab. Nothing here changes any score.", ta: "சரிபார்க்கப்பட்ட வருகை, விடுப்பு, அனுமதி, பயிற்சி தரவுகளிலிருந்து கணக்கிடப்படுகிறது. Manager Review புலங்கள் Manual Scores தாவலில் இருந்து வரும். இங்கு எந்த மதிப்பெண்ணும் மாறாது." },
+  autoHrTestBanner: { en: "TEST-ONLY MODE: this is a preview. It does not change any score, snapshot, lock or final rating.", ta: "சோதனை நிலை மட்டும்: இது முன்னோட்டம் மட்டுமே. எந்த மதிப்பெண், snapshot, lock அல்லது இறுதி மதிப்பீட்டையும் மாற்றாது." },
+  autoHrRun: { en: "▶ Calculate Automatic HR", ta: "▶ தானியங்கி HR கணக்கிடு" },
+  autoHrExport: { en: "Export .xlsx", ta: "Export .xlsx" },
+  autoHrMaxNote: { en: "Maximum HR Score", ta: "அதிகபட்ச HR மதிப்பெண்" },
+  autoHrEmpId: { en: "Employee ID", ta: "ஊழியர் எண்" },
+  autoHrPeriod: { en: "Period", ta: "காலம்" },
+  autoHrAtt: { en: "Attendance (15)", ta: "வருகை (15)" },
+  autoHrLeave: { en: "Leave (8)", ta: "விடுப்பு (8)" },
+  autoHrPerm: { en: "Permission (7)", ta: "அனுமதி (7)" },
+  autoHrPunct: { en: "Punctuality (15)", ta: "நேரந்தவறாமை (15)" },
+  autoHrShift: { en: "Shift (10)", ta: "ஷிப்ட் (10)" },
+  autoHrTrain: { en: "Training (10)", ta: "பயிற்சி (10)" },
+  autoHrSubtotal: { en: "Automatic Subtotal (65)", ta: "தானியங்கி மொத்தம் (65)" },
+  autoHrReview: { en: "Manager Review (35)", ta: "Manager மதிப்பாய்வு (35)" },
+  autoHrTotal: { en: "Automatic HR Total", ta: "தானியங்கி HR மொத்தம்" },
+  autoHrComplete: { en: "Data Complete %", ta: "தரவு முழுமை %" },
+  autoHrStatus: { en: "HR Status", ta: "HR நிலை" },
+  autoHrSAutomatic: { en: "Automatic", ta: "தானியங்கி" },
+  autoHrSPendingData: { en: "Pending Data", ta: "தரவு நிலுவை" },
+  autoHrSReviewReq: { en: "Manager Review Required", ta: "Manager மதிப்பாய்வு தேவை" },
+  autoHrSOverridden: { en: "Overridden", ta: "மாற்றப்பட்டது (Override)" },
+  autoHrSApproved: { en: "Approved", ta: "அங்கீகரிக்கப்பட்டது" },
+  autoHrSLocked: { en: "Locked", ta: "பூட்டப்பட்டது" },
+  autoHrOvTitle: { en: "Manager Override", ta: "Manager Override (மாற்றம்)" },
+  autoHrOvSub: { en: "HR requests with a reason; the Section Manager or HR1 approves or rejects. Nobody can decide an override of their own score.", ta: "HR காரணத்துடன் கோரிக்கை அனுப்புவார்; Section Manager அல்லது HR1 ஒப்புதல் அல்லது நிராகரிப்பு செய்வார். சொந்த மதிப்பெண் override-ஐ யாரும் முடிவு செய்ய முடியாது." },
+  autoHrOvAuto: { en: "Automatic HR Score", ta: "தானியங்கி HR மதிப்பெண்" },
+  autoHrOvRevised: { en: "Revised HR Score", ta: "திருத்திய HR மதிப்பெண்" },
+  autoHrOvReason: { en: "Override Reason (required)", ta: "Override காரணம் (கட்டாயம்)" },
+  autoHrOvSubmit: { en: "Submit Override for Approval", ta: "ஒப்புதலுக்கு Override அனுப்பு" },
+  autoHrOvBtn: { en: "Override", ta: "Override" },
+  autoHrOvHistory: { en: "Override Audit History", ta: "Override தணிக்கை வரலாறு" },
+  autoHrOvPrev: { en: "Previous", ta: "முந்தையது" },
+  autoHrOvNew: { en: "New", ta: "புதியது" },
+  autoHrOvReasonCol: { en: "Reason", ta: "காரணம்" },
+  autoHrOvBy: { en: "Entered By", ta: "பதிவு செய்தவர்" },
+  autoHrOvDecided: { en: "Decided By", ta: "முடிவு செய்தவர்" },
+  autoHrOvApprove: { en: "Approve", ta: "அங்கீகரி" },
+  autoHrOvReject: { en: "Reject", ta: "நிராகரி" },
+  autoHrOvPendingTag: { en: "Override pending approval", ta: "Override ஒப்புதல் நிலுவை" },
+  autoHrOvSuperseded: { en: "superseded", ta: "மாற்றப்பட்டது" },
+  autoHrOvPick: { en: "Select an employee row first", ta: "முதலில் ஒரு ஊழியர் வரிசையைத் தேர்ந்தெடுக்கவும்" },
+  autoHrOvNeedScore: { en: "Enter the revised HR score", ta: "திருத்திய HR மதிப்பெண்ணை உள்ளிடவும்" },
+  autoHrOvNeedReason: { en: "Enter a reason (at least 10 characters)", ta: "காரணத்தை உள்ளிடவும் (குறைந்தது 10 எழுத்துகள்)" },
+  autoHrOvDryRun: { en: "Test-only mode: checked OK, nothing was saved", ta: "சோதனை நிலை: சரிபார்க்கப்பட்டது, எதுவும் சேமிக்கப்படவில்லை" },
+  autoHrOvSubmitted: { en: "Override submitted for approval", ta: "Override ஒப்புதலுக்கு அனுப்பப்பட்டது" },
+  autoHrOvDecided2: { en: "Decision saved", ta: "முடிவு சேமிக்கப்பட்டது" },
   formulaVerifySub: { en: "Manager/HR only - live check that every HR Appraisal formula is calculating correctly", ta: "மேலாளர்/HR மட்டும் - HR மதிப்பீடு ஃபார்முலாக்கள் அனைத்தும் சரியாக கணக்கிடப்படுகின்றனவா என்பதற்கான நேரடி சரிபார்ப்பு" },
   fvCheck: { en: "Verification", ta: "சரிபார்ப்பு" },
   fvExpected: { en: "Expected", ta: "எதிர்பார்க்கப்படுவது" },
@@ -2175,7 +2522,8 @@ const HR1_VIEW_ACTIONS = new Set([
   'getRecognitions','addRecognition','deleteRecognition','getDisciplinaryActions','addDisciplinaryAction','deleteDisciplinaryAction',
   'reviewMemo','decideMemo','getMemoDetail','getManualScores','submitManualScores','getAutoHRAppraisal',
   'getTrainingRecords','addTrainingRecord','updateTrainingRecord','getSpecialWork','assignSpecialWork','decideSpecialWork','cancelSpecialWork',
-  'getHRLiveDashboard','getStaffAppraisalTrend'
+  'getHRLiveDashboard','getStaffAppraisalTrend',
+  'getAttendance','getPendingAttendanceVerification','verifyAttendance'
 ]);
 const HR1_VIEW_PASSTHROUGH = new Set(['login','logout','ping','warm','changePassword','getNotifications','markNotificationRead','markAllNotificationsRead','hr1ListDepartments']);
 let HR1_DEPTS = [];
@@ -2256,7 +2604,19 @@ function _writeSignature(action, params) {
   Object.keys(params).forEach(k => { if (k !== 'token' && k !== 'reqId') c[k] = params[k]; });
   return action + '|' + _stableJson(c);
 }
+// AUDIT FIX 6 (Dec 2026): session generation. logout() advances it; a reply that belongs to an older generation is dropped (never resolves),
+// so a slow request started before logout can never repaint the screen for the next user. login/logout calls and 'session expired' errors pass through.
+let SESSION_GEN_ = 0;
 function callApi(action, params, _retried, _transportRetry) {
+  const gen = SESSION_GEN_;
+  const p = _callApiInner(action, params, _retried, _transportRetry);
+  if (action === 'login' || action === 'logout') return p;
+  return p.then(
+    v => (gen === SESSION_GEN_ ? v : new Promise(() => {})),
+    e => ((gen === SESSION_GEN_ || (e && e.sessionExpired)) ? Promise.reject(e) : new Promise(() => {}))
+  );
+}
+function _callApiInner(action, params, _retried, _transportRetry) {
   params = params || {};
   const isWrite = !/^get/.test(action) && action !== 'login' && action !== 'ping' && action !== 'warm';
   if (!isWrite && action !== 'login' && action !== 'ping' && action !== 'warm' && !_retried && !_transportRetry) {
@@ -2358,8 +2718,10 @@ async function _callApiCore(action, params, _retried, _transportRetry) {
         await new Promise(r => setTimeout(r, 500 * (attempt + 1)));
         return _callApiCore(action, params, attempt + 1);
       }
+      try { sessionStorage.setItem('kpi_login_notice', 'Your session expired. Please log in again.'); } catch (e) {}
       logout();
-      throw new Error('Your session expired. Please log in again.');
+      const expErr = new Error('Your session expired. Please log in again.'); expErr.sessionExpired = true;
+      throw expErr;
     }
     if (out.mustChangePassword && _reqStart < _lastPwChangeTs) {
       return _callApiCore(action, params, _retried, _transportRetry);
@@ -2463,6 +2825,7 @@ async function submitChangePassword() {
 
 
 function logout() {
+  SESSION_GEN_++;   // every reply still in flight is now ignored
   const oldToken = SESSION && SESSION.token;
   if (notifPollTimer) { clearInterval(notifPollTimer); notifPollTimer = null; }
   document.getElementById('notifBellWrap').style.display = 'none';
@@ -2473,10 +2836,16 @@ function logout() {
   sessionStorage.removeItem('kpi_session'); try { sessionStorage.removeItem('kpi_hr1_session'); sessionStorage.removeItem(HR1_VIEW_KEY); } catch (e) {}
   sessionStorage.removeItem('kpi_masters');
   sessionStorage.removeItem('kpi_dash');
-  if (oldToken) { try { callApi('logout', { token: oldToken }); } catch (e) {} }
   document.getElementById('app').style.display = 'none';
   document.getElementById('loginScreen').style.display = 'flex';
+  // AUDIT FIX 6: nothing the previous user saw may stay in the page. Reloading discards every table, form, modal and JS variable at once.
+  // The server logout is given up to 1.5 s to finish first so the session is really destroyed before the page goes.
+  let done = false; const reload = () => { if (!done) { done = true; location.reload(); } };
+  setTimeout(reload, 1500);
+  if (oldToken) { try { callApi('logout', { token: oldToken }).then(reload, reload); } catch (e) { reload(); } } else { reload(); }
 }
+// message left by a forced logout (expired session) is shown once on the login screen after the reload
+try { const _n = sessionStorage.getItem('kpi_login_notice'); if (_n) { sessionStorage.removeItem('kpi_login_notice'); const _e = document.getElementById('loginError'); if (_e) _e.textContent = _n; } } catch (e) {}
 
 const NAV_ITEMS = [
   { id: 'dashboard', label: '📊 Dashboard', labelTa: '📊 டாஷ்போர்டு', roles: ['Manager', 'Staff'] },
@@ -2485,13 +2854,16 @@ const NAV_ITEMS = [
   { id: 'targetStatus', label: '📈 Target Status', labelTa: '📈 இலக்கு நிலை', roles: ['Manager', 'Staff'] },
   { id: 'approvals', label: '✅ Approvals', labelTa: '✅ ஒப்புதல்கள்', roles: ['Manager'] },
   { id: 'editWorkflow', label: '⚙️ Edit Workflow', labelTa: '⚙️ பணிப்பாய்வு திருத்தம்', roles: ['Manager'] },
-  { id: 'attendance', label: '🗓️ Attendance', labelTa: '🗓️ வருகைப் பதிவு', roles: ['Manager', 'Staff'] },
-  { id: 'leave', label: '🌴 Leave', labelTa: '🌴 விடுப்பு', roles: ['Manager', 'Staff'] },
+  { id: 'attendance', label: '🗓️ Attendance', labelTa: '🗓️ வருகைப் பதிவு', roles: ['Manager', 'Staff', 'HR'] },
+  { id: 'leave', label: '🌴 Leave', labelTa: '🌴 விடுப்பு', roles: ['Manager', 'Staff', 'HR'] },
+  { id: 'attEntry', label: '🗂️ Attendance & Discipline Entry', labelTa: '🗂️ வருகை & ஒழுக்க பதிவு', roles: ['Manager'] },
+  { id: 'myAttEntries', label: '🗂️ My Attendance Entries', labelTa: '🗂️ எனது வருகை பதிவுகள்', roles: ['Staff'] },
   { id: 'myMemos', label: '📄 My Memos', labelTa: '📄 எனது மெமோக்கள்', roles: ['Staff'] },
   { id: 'myScore', label: '🎯 My Score', labelTa: '🎯 எனது மதிப்பெண்', roles: ['Staff'] },
   { id: 'appraisal', label: '🏆 Staff Appraisal', labelTa: '🏆 பணியாளர் மதிப்பீடு', roles: ['Manager'] },
   { id: 'scoreBreakdown', label: '🔍 Score Breakdown', labelTa: '🔍 மதிப்பெண் விவரம்', roles: ['Manager'] },
   { id: 'hrAppraisal', label: '🎖️ HR Appraisal', labelTa: '🎖️ HR மதிப்பீடு', roles: ['Manager', 'HR'] },
+  { id: 'attApproval', label: '✅ Attendance Approval', labelTa: '✅ வருகை ஒப்புதல்', roles: ['HR'] },
   { id: 'reports', label: '📁 Reports', labelTa: '📁 அறிக்கைகள்', roles: ['Manager'] },
   { id: 'masters', label: '⚙️ Master Data', labelTa: '⚙️ மூல தரவு', roles: ['Manager', 'HR'] },
   { id: 'loginAccounts', label: '🔑 Login Accounts', labelTa: '🔑 உள்நுழைவு கணக்குகள்', roles: ['HR'] },
@@ -2544,6 +2916,9 @@ function showView(id) {
   if (id === 'editWorkflow') loadWorkflowEditList();
   if (id === 'attendance') loadAttendance();
   if (id === 'leave') loadLeave();
+  if (id === 'attEntry') aeInit();
+  if (id === 'attApproval') apInit();
+  if (id === 'myAttEntries') loadMyAttEntries();
   if (id === 'myMemos') loadMyMemos();
   if (id === 'myScore') loadMyScore();
   if (id === 'scoreBreakdown') loadScoreBreakdownStaffList();
@@ -3241,17 +3616,17 @@ function renderStaffKpi(d) {
   const team = `<div class="sk-card team"><h4>👥 ${T('skCardTeam')}</h4>
     <div class="sk-big">${skN(c.team.earned)}<small> / ${skN(c.team.possible)}</small></div>
     <div class="sk-sub">${skP(c.team.pct)} ${badge(c.team.rating)}</div>
-    ${ln(T('skTeamTarget'), skN(c.team.target))}${ln(T('skTeamApproved'), skN(c.team.approvedTotal))}${ln(T('skMyContribution'), skN(c.team.myQty))}${ln(T('skTeamSize'), skN(c.team.teamSize, 0))}</div>`;
+    ${ln(T('skTeamTarget'), skN(c.team.target))}${ln(T('skTeamApproved'), skN(c.team.approvedTotal))}${ln(T('skMyContribution'), skN(c.team.myQty))}${c.team.teamMarksTotal !== undefined ? ln(T('skTmTotal'), skN(c.team.teamMarksTotal)) + ln(T('skTmPeopleCnt'), skN(c.team.participantCount, 0)) : ln(T('skTeamSize'), skN(c.team.teamSize, 0))}</div>`;
   const hasCover = c.cover.entries > 0;
-  const cover = `<div class="sk-card cover"><h4>🤝 ${T('skCardCover')}</h4>
+  const cover = `<div class="sk-card cover"><h4>🤝 ${c.total.coverExtraSeparate ? T('skCoverExtraTitle') : T('skCardCover')}</h4>
     <div class="sk-big">${skN(c.cover.earned)}<small> ${T('skEarnedMarks')}</small></div>
     <div class="sk-sub">${hasCover ? skP(c.cover.pct) : e(T('skNoCover'))}</div>
     ${hasCover ? ln(T('skCoverWf'), skN(c.cover.workflows, 0)) + ln(T('skOrigResp'), e(c.cover.owners.join(', ') || '-')) + ln(T('skActualCover'), e(c.cover.actualStaff)) + ln(T('skApproved'), skN(c.cover.approvedQty)) + ln(T('skCoverPct'), skP(c.cover.pct)) : ''}</div>`;
   const total = `<div class="sk-card total"><h4>🏆 ${T('skCardTotal')}</h4>
     <div class="sk-big">${skN(c.total.earned)}<small> / ${skN(c.total.max)}</small></div>
     <div class="sk-sub">${skP(c.total.pct)} ${badge(c.total.rating)}</div>
-    ${ln(T('skOwnEarned'), skN(c.total.own))}${ln(T('skTeamEarned'), skN(c.total.team))}${ln(T('skCoverEarned'), skN(c.total.cover))}${ln(T('skTotalEarned'), skN(c.total.earned))}${ln(T('skMaxMarks'), skN(c.total.max))}
-    <div class="sk-note">${T('skCoverNote')}</div></div>`;
+    ${c.total.coverExtraSeparate ? ln(T('skOwnEarned'), skN(c.total.own)) + ln(T('skTeamEarned'), skN(c.total.team)) + ln(T('skRegularKpi'), skN(c.total.earned)) + ln(T('skCoverExtraTitle'), skN(c.total.cover)) : ln(T('skOwnEarned'), skN(c.total.own)) + ln(T('skTeamEarned'), skN(c.total.team)) + ln(T('skCoverEarned'), skN(c.total.cover)) + ln(T('skTotalEarned'), skN(c.total.earned))}${ln(T('skMaxMarks'), skN(c.total.max))}
+    <div class="sk-note">${c.total.coverExtraSeparate ? T('skCoverExtraNote') : T('skCoverNote')}</div></div>`;
   document.getElementById('skCards').innerHTML = own + team + cover + total;
   skRenderTable(d);
   skDrawCharts(d);
@@ -3264,7 +3639,13 @@ function skRenderTable(d) {
   let html = '', n = 0;
   (d.rows || []).forEach(r => {
     n++;
-    const name = e(r.workflowName) + (r.other ? ' †' : '') + (multi && r.month ? `<small>${e(r.month)}</small>` : '');
+    let name = e(r.workflowName) + (r.other ? ' †' : '') + (multi && r.month ? `<small>${e(r.month)}</small>` : '');
+    // TM4: Team Work breakdown (additive; only present from the participant-split start month)
+    if (r.type === 'TEAM' && r.participantNames) {
+      name += r.participated
+        ? `<small>${T('skTmTotal')} ${skN(r.teamMarks)} · ${skN(r.participantCount, 0)} ${T('skTmPeople')}: ${e(r.participantNames.join(', '))} · ${T('skTmShare')} ${skN(r.share)}</small>`
+        : `<small>${e(T('skTmNone'))} (${T('skTmTotal')} ${skN(r.teamMarks)} · ${skN(r.participantCount, 0)} ${T('skTmPeople')}: ${e(r.participantNames.join(', '))})</small>`;
+    }
     html += `<tr class="${r.adjustment ? 'sk-adj' : ''}"><td>${n}</td><td>${e(r.workflowId || '')}</td><td>${name}</td><td><span class="sk-type ${e(r.type)}">${e(r.type)}</span></td>`
       + `<td>${e(r.responsible || '')}</td><td>${e(r.actual || '')}</td><td class="n">${r.adjustment ? '' : skN(r.target)}</td><td class="n">${r.adjustment ? '' : skN(r.approvedQty)}</td><td class="n">${skN(r.earned)}</td></tr>`;
   });
@@ -3568,7 +3949,7 @@ function renderChecklistRows() {
       </label>
       <div style="font-size:11.5px;color:var(--coffee-500);margin:2px 0 8px 26px;line-height:1.65;">
         <div>Actual Performing / Logged-in Staff: <strong style="color:var(--coffee-700);">${escapeHtml(SESSION.staffName)}</strong> (${escapeHtml(SESSION.staffId)})</div>
-        ${(!isTeam && wfResponsibleIds(w).length) ? `<div>Responsibility Allocation: <strong style="color:var(--coffee-700);">${wfResponsibleIds(w).map((id, idx) => { const st = (MASTERS.staff || []).find(x => String(x['Staff ID']) === id); const nm = st ? st['Staff Name'] : id; const pct = Math.round((100 / wfResponsibleIds(w).length) * 100) / 100; return (wfResponsibleIds(w).length === 1 ? 'Primary: ' : (idx === 0 ? 'Primary: ' : 'Second / Backup: ')) + escapeHtml(nm) + ' (' + pct + '%)'; }).join(' &nbsp;|&nbsp; ')}</strong></div>` : ''}
+        ${(!isTeam && wfResponsibleIds(w).length) ? `<div>Responsibility Allocation: <strong style="color:var(--coffee-700);">${wfResponsibleIds(w).map((id, idx) => { const ids = wfResponsibleIds(w); const st = (MASTERS.staff || []).find(x => String(x['Staff ID']) === id); const nm = st ? st['Staff Name'] : id; const weight = Math.round((100 / ids.length) * 100) / 100; return (ids.length === 1 ? 'Primary: ' : (idx === 0 ? 'Primary: ' : 'Backup: ')) + escapeHtml(nm) + ' (Target ' + weight + '%, Weightage ' + weight + '%)'; }).join(' &nbsp;|&nbsp; ')}</strong></div>` : ''}
         <div>Entry Type: <strong style="color:var(--coffee-700);">${isStaffCover ? 'Cover Entry — Manager approval required' : (wfResponsibleIds(w).indexOf(String(SESSION.staffId)) !== -1 ? 'Normal Responsibility Entry' : (wfResponsibleIds(w).length ? (isManager ? 'Manager Entry' : 'Normal Entry') : 'Normal Entry'))}</strong></div>
         <div>Unit: <strong style="color:var(--coffee-700);">${escapeHtml(w['Unit'])}</strong></div>
         <div>Monthly Target: <strong style="color:var(--coffee-700);">${target.value}</strong> ${target.source === 'monthly' ? '(this month\'s target)' : '(default target — no monthly target set)'}</div>
@@ -4463,7 +4844,7 @@ async function loadAttendance() {
   const p = SESSION.role === 'Staff' ? { staffId: SESSION.staffId } : {};
   p.from = localDateStr(new Date()).slice(0, 8) + '01';
   p.includeOpen = true;
-  if (SESSION.role !== 'Staff') loadPendingAttendanceVerification();
+  if (SESSION.role === 'HR') loadPendingAttendanceVerification();
   let rows;
   try { rows = await callApi('getAttendance', p); } catch (e) { toast(e.message); return; }
   rows.sort((a, b) => new Date(b['Date']) - new Date(a['Date']));
@@ -4527,6 +4908,10 @@ function applyAttendanceRoleUI() {
   document.querySelectorAll('.manager-hr-only').forEach(el => {
     el.style.display = canVerify ? '' : 'none';
   });
+  const vc = document.getElementById('verifyAttendanceCard');
+  if (vc) vc.style.display = SESSION.role === 'HR' ? '' : 'none';   // Dec 2026: only HR verifies attendance
+  const mk = document.getElementById('attMarkCard');
+  if (mk) mk.style.display = SESSION.role === 'HR' ? 'none' : '';   // HR only verifies; Manager/Staff mark
 }
 
 async function loadAttendanceGapReport() {
@@ -4550,7 +4935,7 @@ async function loadAttendanceGapReport() {
 }
 
 async function loadPendingAttendanceVerification() {
-  if (!SESSION || (SESSION.role !== 'Manager' && SESSION.role !== 'HR')) return;
+  if (!SESSION || SESSION.role !== 'HR') return;
   const p = {};
   const from = document.getElementById('vaFrom').value;
   const to = document.getElementById('vaTo').value;
@@ -4564,9 +4949,10 @@ async function loadPendingAttendanceVerification() {
       <td>${fmtDate(r['Date'])}</td><td>${escapeHtml(r['Staff Name'])}</td>
       <td><span class="badge ${safeStatusClass(r['Status'])}">${escapeHtml(r['Status'])}</span></td>
       <td>${Number(r['Permission Hours']) || 0}</td><td>${escapeHtml(r['Remarks'] || '')}</td>
-      <td>
-        <button class="btn btn-brown btn-sm" data-action="verifyAttendanceRow" data-id="${escapeHtml(r['Staff ID'])}" data-date="${escapeHtml(r['Date'])}" data-decision="Verify">${T('verifyBtn')}</button>
-        <button class="btn btn-outline btn-sm" data-action="verifyAttendanceRow" data-id="${escapeHtml(r['Staff ID'])}" data-date="${escapeHtml(r['Date'])}" data-decision="Dispute">${T('disputeBtn')}</button>
+      <td>${(String(r['Staff ID']) === String(SESSION.staffId) && !hr1ViewDept())
+        ? `<span class="badge Submitted">${T('awaitingOtherVerify')}</span>`
+        : `<button class="btn btn-brown btn-sm" data-action="verifyAttendanceRow" data-id="${escapeHtml(r['Staff ID'])}" data-date="${escapeHtml(r['Date'])}" data-decision="Verify">${T('verifyBtn')}</button>
+        <button class="btn btn-outline btn-sm" data-action="verifyAttendanceRow" data-id="${escapeHtml(r['Staff ID'])}" data-date="${escapeHtml(r['Date'])}" data-decision="Dispute">${T('disputeBtn')}</button>`}
       </td>
     </tr>`).join('') || `<tr><td colspan="6" class="empty">${T('noPendingVerification')}</td></tr>`;
 }
@@ -4614,7 +5000,8 @@ async function loadLeave() {
   try { rows = await callApi('getLeaves', p); } catch (e) { toast(e.message); return; }
   if (!SESSION) return;
   rows.sort((a, b) => new Date(b['Applied On']) - new Date(a['Applied On']));
-  const isManager = SESSION.role === 'Manager';
+  const isManager = SESSION.role === 'Manager' || SESSION.role === 'HR';   // HR decides a Manager's leave (backend enforces)
+  const lac = document.getElementById('leaveApplyCard'); if (lac) lac.style.display = SESSION.role === 'HR' ? 'none' : '';
   document.querySelector('#leaveTable tbody').innerHTML = rows.map(r => {
     const actions = (isManager && r['Status'] === 'Pending')
       ? `<button class="btn btn-brown btn-sm" data-action="decideLeaveRequest" data-id="${escapeHtml(r['Leave ID'])}" data-decision="Approved">${T('decision_Approved')}</button>
@@ -4702,9 +5089,16 @@ async function loadTargetsPage() {
     </tr>`).join('') || `<tr><td colspan="5" class="empty">${T('noTargetsMonth')}</td></tr>`;
 }
 
+function askDeleteReason_(what) {   // AUDIT FIX (issue 1): the server now requires a reason (min 5 chars) for every delete
+  const r = prompt('Reason for deleting this ' + what + ' (required, min 5 characters, recorded in the Audit Log):');
+  if (r === null) return null;
+  if (r.trim().length < 5) { toast('Delete cancelled - a reason of at least 5 characters is required.'); return null; }
+  return r.trim();
+}
 async function deleteMonthlyTarget(targetId) {
+  const reason = askDeleteReason_('Monthly Target'); if (!reason) return;
   try {
-    await callApi('deleteMonthlyTarget', { actorRole: SESSION.role, actorUserId: SESSION.userId, targetId });
+    await callApi('deleteMonthlyTarget', { actorRole: SESSION.role, actorUserId: SESSION.userId, targetId, reason });
     toast(T('targetDeleted'));
     loadTargetsPage();
   } catch (e) { toast(e.message); }
@@ -4821,7 +5215,7 @@ function scoreCardHtml(d) {
       <div class="stat-card"><div class="label">${T('grade')}</div><div class="value">${d.grade}</div></div>
       <div class="stat-card alt"><div class="label">${T('overallPerformance')}</div><div class="value" style="font-size:15px">${d.rating}</div></div>
     </div>
-    ${d.fairShareEnabled ? `<p style="font-size:12px;color:var(--coffee-500);margin:8px 0;">${CURRENT_LANG === 'ta'
+    ${(d.fairShareEnabled && REP_FAIR_SHARE_MODE !== 'OWN') ? `<p style="font-size:12px;color:var(--coffee-500);margin:8px 0;">${CURRENT_LANG === 'ta'
       ? `நியாயமான பங்கு முறை: Store தொகுப்பு ${fnum(d.poolMaxScore)} மதிப்பெண்களில் உங்கள் பங்களிப்பு ${fnum(d.rawEarnedScore)}. உங்கள் நியாயமான பங்கு ${fnum(d.fairShareScore)} (${d.fairShareStaffCount} பணியாளர்கள், வருகை காரணி ${fnum(d.attendanceFactor * 100)}%). மேலே உள்ள மதிப்பெண் இந்த நியாயமான பங்கை அடிப்படையாகக் கொண்ட 100-க்கான மதிப்பெண்.`
       : `Fair-share method: you contributed ${fnum(d.rawEarnedScore)} of the Store pool of ${fnum(d.poolMaxScore)} marks. Your fair share is ${fnum(d.fairShareScore)} (${d.fairShareStaffCount} staff, attendance factor ${fnum(d.attendanceFactor * 100)}%). The score above is out of 100, measured against this fair share.`}</p>` : ''}
     <div class="card">
@@ -4996,6 +5390,368 @@ function setHrTab(id) {
   if (id === 'hrSummary') loadHrSummary();
   if (id === 'hrDashboard') { loadHrDashboard(); loadHrLiveDashboard(); }
   if (id === 'hrFormulaVerify') runFormulaVerification();
+  if (id === 'hrAutoHR') { const _c = document.getElementById('autoHrOverrideCard'); if (_c) _c.style.display = (SESSION && SESSION.role === 'HR') ? 'block' : 'none'; }
+}
+
+// ===== MANAGER ATTENDANCE & DISCIPLINE ENTRY + HR APPROVAL (Dec 2026) ==============================================
+// The browser only COLLECTS and DISPLAYS. Every rule (who may enter / decide, department isolation, no self-approval, leave and
+// overlap conflicts, locked periods) is enforced again on the server; nothing here is trusted.
+const AE_STATUS_COLOR = { 'Pending Approval': '#b8860b', 'Approved': '#2e7d32', 'Rejected': '#c62828', 'Returned for Correction': '#5B3FA0', 'Withdrawn': '#6b5a4a', 'Voided': '#37474f' };
+const AE_STATUS_KEY = { 'Pending Approval': 'aeSPending', 'Approved': 'aeSApproved', 'Rejected': 'aeSRejected', 'Returned for Correction': 'aeSReturned', 'Withdrawn': 'aeSWithdrawn', 'Voided': 'aeSVoided' };
+const AE_TYPE_KEY = { 'Late': 'aeTLate', 'Early Leaving': 'aeTEarly', 'Permission': 'aeTPermission', 'Absent': 'aeTAbsent' };
+const AE_TYPES = ['Late', 'Early Leaving', 'Permission', 'Absent'];
+const AE_STATUSES = ['Pending Approval', 'Approved', 'Rejected', 'Returned for Correction', 'Withdrawn', 'Voided'];
+let aeDrafts = [], aeInited = false, aeListCache = [], aeCorrecting = null, apInited = false, apListCache = [];
+function aeStatusBadge(s) { return '<span style="color:' + (AE_STATUS_COLOR[s] || '#6b5a4a') + ';font-weight:700">' + escapeHtml(T(AE_STATUS_KEY[s] || 'aeSPending')) + '</span>'; }
+function aeTypeLabel(t) { return T(AE_TYPE_KEY[t] || 'aeTLate'); }
+function aeMin(v) { const m = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(String(v || '')); return m ? Number(m[1]) * 60 + Number(m[2]) : null; }
+function aeTimesText(e) {
+  if (e.type === 'Late' || e.type === 'Early Leaving') return escapeHtml((e.scheduledTime || '') + ' → ' + (e.actualTime || '')) + (e.durationMin != null ? ' (' + escapeHtml(e.durationMin) + ' min)' : '');
+  if (e.type === 'Permission') return escapeHtml((e.fromTime || '') + ' - ' + (e.toTime || '')) + (e.durationMin != null ? ' (' + escapeHtml(e.durationMin) + ' min)' : '');
+  return '<span style="color:#9a8b7a">-</span>';
+}
+function aeFillSelect(id, firstKey, values, labelFn) {
+  const el = document.getElementById(id); if (!el) return;
+  el.innerHTML = '<option value="">' + escapeHtml(T(firstKey)) + '</option>' + values.map(v => '<option value="' + escapeHtml(v.value) + '">' + escapeHtml(labelFn ? labelFn(v) : v.label) + '</option>').join('');
+}
+function aeYesterday() { const d = new Date(); d.setDate(d.getDate() - 1); return localDateStr(d); }
+function aeInit() {
+  if (!SESSION) return;
+  if (!aeInited) {
+    aeInited = true;
+    document.getElementById('aeDate').value = aeYesterday();
+    document.getElementById('aeFFrom').value = ''; document.getElementById('aeFTo').value = '';
+    aeTypeChanged();
+  }
+  const staff = (MASTERS.staff || []).filter(s => s['Status'] !== 'Inactive' && s['Staff ID'] !== SESSION.staffId);
+  document.getElementById('aeStaffList').innerHTML = staff.map(s => '<label style="display:block;font-size:13px;padding:2px 0"><input type="checkbox" class="aeStaffChk" value="' + escapeHtml(s['Staff ID']) + '" data-name="' + escapeHtml(s['Staff Name']) + '"> ' + escapeHtml(s['Staff Name']) + ' (' + escapeHtml(s['Staff ID']) + ')</label>').join('') || '<div class="empty">-</div>';
+  aeFillSelect('aeFStaff', 'aeAllStaff', staff.map(s => ({ value: s['Staff ID'], label: s['Staff Name'] + ' (' + s['Staff ID'] + ')' })));
+  aeFillSelect('aeFType', 'aeAllTypes', AE_TYPES.map(t => ({ value: t })), v => aeTypeLabel(v.value));
+  aeFillSelect('aeFStatus', 'aeAllStatuses', AE_STATUSES.map(t => ({ value: t })), v => T(AE_STATUS_KEY[v.value]));
+  renderAeDrafts(); aeLoadMine();
+}
+function aeSelectAll(on) { document.querySelectorAll('.aeStaffChk').forEach(c => { c.checked = !!on; }); }
+function aeTypeChanged() {
+  const t = document.getElementById('aeType').value;
+  document.getElementById('aeRowSA').style.display = (t === 'Late' || t === 'Early Leaving') ? '' : 'none';
+  document.getElementById('aeRowFT').style.display = t === 'Permission' ? '' : 'none';
+  document.getElementById('aeSchedLbl').textContent = T(t === 'Early Leaving' ? 'aeSchedEnd' : 'aeSched');
+  document.getElementById('aeActualLbl').textContent = T(t === 'Early Leaving' ? 'aeActualLeave' : 'aeActual');
+  document.getElementById('aeSched').value = t === 'Early Leaving' ? '18:15' : '09:15';   // single-shift defaults (editable)
+  document.getElementById('aeActual').value = ''; document.getElementById('aeFrom').value = ''; document.getElementById('aeTo').value = '';
+  aeDurPreview();
+}
+function aeDurPreview() {
+  const t = document.getElementById('aeType').value; let d = null;
+  if (t === 'Late') { const s = aeMin(document.getElementById('aeSched').value), a = aeMin(document.getElementById('aeActual').value); if (s !== null && a !== null && a > s) d = a - s; }
+  if (t === 'Early Leaving') { const s = aeMin(document.getElementById('aeSched').value), a = aeMin(document.getElementById('aeActual').value); if (s !== null && a !== null && a < s) d = s - a; }
+  if (t === 'Permission') { const f = aeMin(document.getElementById('aeFrom').value), o = aeMin(document.getElementById('aeTo').value); if (f !== null && o !== null && o > f) d = o - f; }
+  document.getElementById('aeDur').textContent = d !== null ? T('aeDuration') + ': ' + d + ' min' : '';
+}
+function aeAddToList() {
+  const type = document.getElementById('aeType').value, date = document.getElementById('aeDate').value, reason = document.getElementById('aeReason').value.trim();
+  const picked = Array.from(document.querySelectorAll('.aeStaffChk')).filter(c => c.checked);
+  if (!date) { toast(T('aeNeedDate')); return; }
+  if (!picked.length) { toast(T('aeNeedStaff')); return; }
+  if (reason.length < 5) { toast(T('aeNeedReason')); return; }
+  const base = { date, entryType: type, reason, managerRemarks: document.getElementById('aeRemarks').value.trim(), scheduledTime: '', actualTime: '', fromTime: '', toTime: '' };
+  if (type === 'Late' || type === 'Early Leaving') { base.scheduledTime = document.getElementById('aeSched').value; base.actualTime = document.getElementById('aeActual').value; if (aeMin(base.scheduledTime) === null || aeMin(base.actualTime) === null) { toast(T('aeNeedTimes')); return; } }
+  if (type === 'Permission') { base.fromTime = document.getElementById('aeFrom').value; base.toTime = document.getElementById('aeTo').value; if (aeMin(base.fromTime) === null || aeMin(base.toTime) === null) { toast(T('aeNeedTimes')); return; } }
+  picked.forEach(c => aeDrafts.push(Object.assign({}, base, { staffId: c.value, staffName: c.dataset.name })));
+  aeSelectAll(false); document.getElementById('aeSelAll').checked = false; renderAeDrafts();
+}
+function renderAeDrafts() {
+  const tb = document.querySelector('#aeDraftTable tbody'); if (!tb) return;
+  tb.innerHTML = aeDrafts.map((d, i) => '<tr><td>' + escapeHtml(d.staffName) + ' (' + escapeHtml(d.staffId) + ')</td><td>' + escapeHtml(d.date) + '</td><td>' + escapeHtml(aeTypeLabel(d.entryType)) + '</td><td>' + aeTimesText({ type: d.entryType, scheduledTime: d.scheduledTime, actualTime: d.actualTime, fromTime: d.fromTime, toTime: d.toTime }) + '</td><td>' + escapeHtml(d.reason) + '</td><td><button class="btn btn-outline btn-sm" data-i="' + i + '">' + escapeHtml(T('aeRemove')) + '</button></td></tr>').join('') || '<tr><td colspan="6" class="empty">-</td></tr>';
+  tb.querySelectorAll('button[data-i]').forEach(b => { b.onclick = () => { aeDrafts.splice(Number(b.dataset.i), 1); renderAeDrafts(); }; });
+}
+async function aeSubmit() {
+  if (!aeDrafts.length) { toast(T('aeNothingToSubmit')); return; }
+  const btn = document.getElementById('aeSubmitBtn'); btn.disabled = true;
+  try {
+    const r = await callApi('submitAttendanceEntries', { entries: aeDrafts.map(d => ({ staffId: d.staffId, date: d.date, entryType: d.entryType, scheduledTime: d.scheduledTime, actualTime: d.actualTime, fromTime: d.fromTime, toTime: d.toTime, reason: d.reason, managerRemarks: d.managerRemarks })) });
+    toast(T('aeSubmitted').replace('{n}', r.count)); aeDrafts = []; renderAeDrafts(); aeLoadMine();
+  } catch (e) { toast(e.message); } finally { btn.disabled = false; }
+}
+async function aeLoadMine() {
+  if (!SESSION) return;
+  const p = {}; [['aeFStaff', 'staffId'], ['aeFFrom', 'from'], ['aeFTo', 'to'], ['aeFType', 'type'], ['aeFStatus', 'status']].forEach(([id, k]) => { const v = document.getElementById(id).value; if (v) p[k] = v; });
+  let d; try { d = await callApi('getAttendanceEntries', p); } catch (e) { toast(e.message); return; }
+  aeListCache = d.entries || [];
+  const tb = document.querySelector('#aeMyTable tbody');
+  tb.innerHTML = aeListCache.map(e => {
+    const canWithdraw = e.status === 'Pending Approval' || e.status === 'Returned for Correction';
+    const canCorrect = e.status === 'Returned for Correction' || (e.status === 'Approved' && e.hasEffective);
+    return '<tr><td>' + escapeHtml(e.entryId) + (e.version > 1 ? ' v' + escapeHtml(e.version) : '') + '</td><td>' + escapeHtml(e.staffName) + '</td><td>' + escapeHtml(e.date) + '</td><td>' + escapeHtml(aeTypeLabel(e.type)) + '</td><td>' + aeTimesText(e) + '</td><td>' + escapeHtml(e.reason) + '</td><td>' + aeStatusBadge(e.status) + '</td><td>' + escapeHtml(e.decisionNote || '') + '</td><td>' +
+      '<button class="btn btn-outline btn-sm" data-h="' + escapeHtml(e.entryId) + '">' + escapeHtml(T('aeHistory')) + '</button> ' +
+      (canCorrect ? '<button class="btn btn-outline btn-sm" data-c="' + escapeHtml(e.entryId) + '">' + escapeHtml(T('aeCorrect')) + '</button> ' : '') +
+      (canWithdraw ? '<button class="btn btn-outline btn-sm" data-w="' + escapeHtml(e.entryId) + '">' + escapeHtml(T('aeWithdraw')) + '</button>' : '') + '</td></tr>';
+  }).join('') || '<tr><td colspan="9" class="empty">-</td></tr>';
+  tb.querySelectorAll('button[data-h]').forEach(b => { b.onclick = () => aeShowHistory(b.dataset.h, 'aeHistoryCard', 'aeHistoryTable'); });
+  tb.querySelectorAll('button[data-c]').forEach(b => { b.onclick = () => aeOpenCorrect(b.dataset.c); });
+  tb.querySelectorAll('button[data-w]').forEach(b => { b.onclick = () => aeWithdraw(b.dataset.w); });
+}
+async function aeShowHistory(entryId, cardId, tableId) {
+  let rows; try { rows = await callApi('getAttendanceEntryHistory', { entryId }); } catch (e) { toast(e.message); return; }
+  if (!Array.isArray(rows)) rows = [];
+  document.getElementById(cardId).style.display = 'block';
+  document.querySelector('#' + tableId + ' tbody').innerHTML = rows.map(r => '<tr><td>v' + escapeHtml(r.version) + '.' + escapeHtml(r.seq) + '</td><td>' + escapeHtml(r.action) + '</td><td>' + aeStatusBadge(r.status) + '</td><td>' + aeTimesText({ type: r.type, scheduledTime: r.scheduledTime, actualTime: r.actualTime, fromTime: r.fromTime, toTime: r.toTime, durationMin: r.durationMin === '' ? null : r.durationMin }) + '</td><td>' + escapeHtml(r.reason) + '</td><td>' + escapeHtml(r.decidedBy || r.enteredBy) + '</td><td>' + escapeHtml(r.decidedOn || r.enteredOn) + '</td><td>' + escapeHtml(r.decisionNote || '') + '</td></tr>').join('');
+  document.getElementById(cardId).scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+async function aeWithdraw(entryId) {
+  if (!confirm(T('aeConfirmWithdraw'))) return;
+  try { await callApi('withdrawAttendanceEntry', { entryId }); toast(T('aeWithdrawn')); } catch (e) { toast(e.message); return; }
+  aeLoadMine();
+}
+function aeOpenCorrect(entryId) {
+  const e = aeListCache.find(x => x.entryId === entryId); if (!e) return;
+  aeCorrecting = e;
+  document.getElementById('aeCorrectCard').style.display = 'block';
+  document.getElementById('aeCorrectId').textContent = e.entryId + ' - ' + e.staffName + ' - ' + aeTypeLabel(e.type);
+  document.getElementById('aeCDate').value = e.date;
+  const sa = (e.type === 'Late' || e.type === 'Early Leaving'), ft = e.type === 'Permission';
+  ['aeCSA', 'aeCSA2'].forEach(id => { document.getElementById(id).style.display = sa ? '' : 'none'; });
+  ['aeCFT', 'aeCFT2'].forEach(id => { document.getElementById(id).style.display = ft ? '' : 'none'; });
+  document.getElementById('aeCSched').value = e.scheduledTime || ''; document.getElementById('aeCActual').value = e.actualTime || '';
+  document.getElementById('aeCFrom').value = e.fromTime || ''; document.getElementById('aeCTo').value = e.toTime || '';
+  document.getElementById('aeCReason').value = e.reason || ''; document.getElementById('aeCRemarks').value = e.managerRemarks || '';
+  document.getElementById('aeCorrectCard').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+async function aeSubmitCorrection() {
+  if (!aeCorrecting) return;
+  const p = { entryId: aeCorrecting.entryId, date: document.getElementById('aeCDate').value, scheduledTime: document.getElementById('aeCSched').value, actualTime: document.getElementById('aeCActual').value,
+    fromTime: document.getElementById('aeCFrom').value, toTime: document.getElementById('aeCTo').value, reason: document.getElementById('aeCReason').value.trim(), managerRemarks: document.getElementById('aeCRemarks').value.trim() };
+  try { await callApi('correctAttendanceEntry', p); toast(T('aeCorrected')); } catch (e) { toast(e.message); return; }
+  document.getElementById('aeCorrectCard').style.display = 'none'; aeCorrecting = null; aeLoadMine();
+}
+// ----- Staff: read-only view of own entries (server forces staffId = self) -----
+async function loadMyAttEntries() {
+  if (!SESSION) return;
+  let d; try { d = await callApi('getAttendanceEntries', {}); } catch (e) { toast(e.message); return; }
+  document.querySelector('#myAttTable tbody').innerHTML = (d.entries || []).map(e => '<tr><td>' + escapeHtml(e.date) + '</td><td>' + escapeHtml(aeTypeLabel(e.type)) + '</td><td>' + aeTimesText(e) + '</td><td>' + escapeHtml(e.reason) + '</td><td>' + aeStatusBadge(e.status) + '</td><td>' + escapeHtml(e.decisionNote || '') + '</td></tr>').join('') || '<tr><td colspan="6" class="empty">-</td></tr>';
+}
+// ----- HR approval dashboard -----
+function apParams() {
+  const p = { section: document.getElementById('apSection').value };
+  [['apFrom', 'from'], ['apTo', 'to'], ['apStaff', 'staffId'], ['apType', 'type'], ['apStatus', 'status']].forEach(([id, k]) => { const v = document.getElementById(id).value; if (v) p[k] = v; });
+  return p;
+}
+function apInit() {
+  if (!SESSION) return;
+  if (!apInited) {
+    apInited = true;
+    const now = new Date(); document.getElementById('apFrom').value = localDateStr(new Date(now.getFullYear(), now.getMonth(), 1)); document.getElementById('apTo').value = localDateStr(now);
+    try { hrFillSectionDropdown(); const src = document.getElementById('hrSection'), dst = document.getElementById('apSection'); if (src && dst) dst.innerHTML = src.innerHTML; } catch (e) { /* section list is filled by the shared HR helper */ }
+    aeFillSelect('apType', 'aeAllTypes', AE_TYPES.map(t => ({ value: t })), v => aeTypeLabel(v.value));
+    aeFillSelect('apStatus', 'aeAllStatuses', AE_STATUSES.map(t => ({ value: t })), v => T(AE_STATUS_KEY[v.value]));
+    document.getElementById('apStatus').value = 'Pending Approval';
+    aeFillSelect('apStaff', 'aeAllStaff', (MASTERS.staff || []).filter(s => s['Status'] !== 'Inactive').map(s => ({ value: s['Staff ID'], label: s['Staff Name'] + ' (' + s['Staff ID'] + ')' })));
+  }
+  apLoad(); apLoadManagerLeaves();
+}
+async function apLoad() {
+  if (!document.getElementById('apSection').value) { toast(T('apPickSection')); return; }
+  const p = apParams(); let d, dash;
+  try { [d, dash] = await Promise.all([callApi('getAttendanceEntries', hrActorParams(p)), callApi('getAttendanceEntryDashboard', hrActorParams({ section: p.section, from: p.from, to: p.to }))]); } catch (e) { toast(e.message); return; }
+  apListCache = d.entries || [];
+  document.getElementById('apCounts').innerHTML = AE_STATUSES.map(s => '<span style="border:1px solid #d9c9b8;border-radius:16px;padding:3px 10px;font-size:12px">' + aeStatusBadge(s) + ': <strong>' + escapeHtml((dash.byStatus || {})[s] || 0) + '</strong></span>').join('') + (dash.oldestPendingDays !== null ? '<span style="font-size:12px;color:#8a6d1d">' + escapeHtml(T('apOldest')) + ': ' + escapeHtml(dash.oldestPendingDays) + ' d</span>' : '');
+  const tb = document.querySelector('#apTable tbody');
+  tb.innerHTML = apListCache.map(e => {
+    const pend = e.status === 'Pending Approval';
+    return '<tr><td>' + (pend ? '<input type="checkbox" class="apChk" value="' + escapeHtml(e.entryId) + '">' : '') + '</td><td>' + escapeHtml(e.entryId) + (e.version > 1 ? ' v' + escapeHtml(e.version) : '') + '</td><td>' + escapeHtml(e.staffName) + ' (' + escapeHtml(e.staffId) + ')</td><td>' + escapeHtml(e.date) + '</td><td>' + escapeHtml(aeTypeLabel(e.type)) + '</td><td>' + aeTimesText(e) + '</td><td>' + escapeHtml(e.reason) + (e.managerRemarks ? '<br><small>' + escapeHtml(e.managerRemarks) + '</small>' : '') + '</td><td>' + escapeHtml(e.enteredBy) + '</td><td>' + aeStatusBadge(e.status) + (e.hasEffective && !e.effective ? '<br><small>' + escapeHtml(T('apOldStillCounts')) + '</small>' : '') + '</td><td>' +
+      (pend ? '<button class="btn btn-brown btn-sm" data-d="Approve" data-id="' + escapeHtml(e.entryId) + '">' + escapeHtml(T('apApprove')) + '</button> <button class="btn btn-outline btn-sm" data-d="Reject" data-id="' + escapeHtml(e.entryId) + '">' + escapeHtml(T('apReject')) + '</button> <button class="btn btn-outline btn-sm" data-d="Return" data-id="' + escapeHtml(e.entryId) + '">' + escapeHtml(T('apReturn')) + '</button> ' : '') +
+      (e.status === 'Approved' && e.effective ? '<button class="btn btn-outline btn-sm" data-v="' + escapeHtml(e.entryId) + '">' + escapeHtml(T('apVoid')) + '</button> ' : '') +
+      '<button class="btn btn-outline btn-sm" data-h="' + escapeHtml(e.entryId) + '">' + escapeHtml(T('aeHistory')) + '</button></td></tr>';
+  }).join('') || '<tr><td colspan="10" class="empty">-</td></tr>';
+  tb.querySelectorAll('button[data-d]').forEach(b => { b.onclick = () => apDecide(b.dataset.id, b.dataset.d); });
+  tb.querySelectorAll('button[data-v]').forEach(b => { b.onclick = () => apVoid(b.dataset.v); });
+  tb.querySelectorAll('button[data-h]').forEach(b => { b.onclick = () => aeShowHistory(b.dataset.h, 'apHistoryCard', 'apHistoryTable'); });
+}
+function apNoteValue(required) {
+  const n = document.getElementById('apNote').value.trim();
+  if (required && n.length < 10) { toast(T('apNeedNote')); return null; }
+  return n;
+}
+async function apDecide(entryId, decision) {
+  const note = apNoteValue(decision !== 'Approve'); if (note === null) return;
+  try { await callApi('decideAttendanceEntry', hrActorParams({ entryId, decision, note })); toast(T('apDecided')); document.getElementById('apNote').value = ''; } catch (e) { toast(e.message); return; }
+  apLoad();
+}
+async function apVoid(entryId) {
+  const note = apNoteValue(true); if (note === null) return;
+  if (!confirm(T('apConfirmVoid'))) return;
+  try { await callApi('voidAttendanceEntry', hrActorParams({ entryId, note })); toast(T('apDecided')); document.getElementById('apNote').value = ''; } catch (e) { toast(e.message); return; }
+  apLoad();
+}
+async function apBatchApprove() {
+  const ids = Array.from(document.querySelectorAll('.apChk')).filter(c => c.checked).map(c => c.value);
+  if (!ids.length) { toast(T('apNothingSelected')); return; }
+  let r; try { r = await callApi('decideAttendanceEntries', hrActorParams({ entryIds: ids, decision: 'Approve', note: document.getElementById('apNote').value.trim() })); } catch (e) { toast(e.message); return; }
+  toast(T('apBatchDone').replace('{ok}', r.approved).replace('{bad}', r.failed));
+  document.getElementById('apBatchResult').innerHTML = r.results.filter(x => !x.ok).map(x => '<div style="color:#c62828">' + escapeHtml(x.entryId) + ': ' + escapeHtml(x.error) + '</div>').join('');
+  apLoad();
+}
+async function apRecon() {
+  const p = apParams(); if (!p.section) { toast(T('apPickSection')); return; }
+  let d; try { d = await callApi('getAttendanceEntryReconciliation', hrActorParams({ section: p.section, from: p.from || localDateStr(new Date()), to: p.to || localDateStr(new Date()) })); } catch (e) { toast(e.message); return; }
+  const L = [['registerWithoutApprovedEntry', 'apRcRegNoEntry'], ['approvedEntryWithoutRegister', 'apRcEntryNoReg'], ['leaveConflicts', 'apRcLeave'], ['duplicateApproved', 'apRcDup'], ['coveredByPermission', 'apRcCovered'], ['unapprovedEntries', 'apRcOpen']];
+  document.getElementById('apReconCard').style.display = 'block';
+  document.getElementById('apReconBody').innerHTML = L.map(([k, lk]) => '<div style="margin:6px 0"><strong>' + escapeHtml(T(lk)) + ': ' + escapeHtml((d.summary || {})[k] || 0) + '</strong>' + ((d.details[k] || []).slice(0, 15).map(x => '<div style="font-size:12px;color:#6b5a4a">' + escapeHtml(Object.keys(x).map(f => f + ': ' + (Array.isArray(x[f]) ? x[f].join('/') : x[f])).join(' | ')) + '</div>').join('')) + '</div>').join('');
+}
+function apExport() {
+  if (!apListCache.length) { toast(T('runApprFirst')); return; }
+  exportXlsx(apListCache.map(e => ({ 'Entry ID': e.entryId, Version: e.version, Staff: e.staffName, 'Staff ID': e.staffId, Department: e.department, Date: e.date, Type: e.type, Scheduled: e.scheduledTime, Actual: e.actualTime, From: e.fromTime, To: e.toTime, 'Duration Min': e.durationMin === null ? '' : e.durationMin, Reason: e.reason, 'Manager Remarks': e.managerRemarks, 'Entered By': e.enteredBy, 'Entered On': e.enteredOn, Status: e.status, 'Decided By': e.decidedBy, 'Decided On': e.decidedOn, 'Decision Note': e.decisionNote })), 'Attendance_Entries_' + (document.getElementById('apSection').value || 'all') + '.xlsx');
+}
+async function apLoadManagerLeaves() {
+  let rows; try { rows = await callApi('getManagerLeavesForHR', hrActorParams({})); } catch (e) { return; }
+  if (!Array.isArray(rows)) rows = [];
+  const tb = document.querySelector('#apMgrLeaveTable tbody');
+  tb.innerHTML = (rows || []).map(l => '<tr><td>' + escapeHtml(l.staffName) + ' (' + escapeHtml(l.staffId) + ')</td><td>' + escapeHtml(l.from) + '</td><td>' + escapeHtml(l.to) + '</td><td>' + escapeHtml(l.type || '') + '</td><td>' + escapeHtml(l.reason || '') + '</td><td><button class="btn btn-brown btn-sm" data-l="' + escapeHtml(l.leaveId) + '" data-dec="Approved">' + escapeHtml(T('apApprove')) + '</button> <button class="btn btn-outline btn-sm" data-l="' + escapeHtml(l.leaveId) + '" data-dec="Rejected">' + escapeHtml(T('apReject')) + '</button></td></tr>').join('') || '<tr><td colspan="6" class="empty">' + escapeHtml(T('apNoMgrLeave')) + '</td></tr>';
+  tb.querySelectorAll('button[data-l]').forEach(b => { b.onclick = async () => { try { await callApi('decideLeave', hrActorParams({ leaveId: b.dataset.l, decision: b.dataset.dec })); toast(T('apDecided')); } catch (e) { toast(e.message); return; } apLoadManagerLeaves(); }; });
+}
+
+// ===== AUTOMATIC HR (Dec 2026, TEST-ONLY) ==========================================================
+let lastAutoHR = null, autoOvTarget = null;
+let lastCmp = null;
+function cmpStatusLabel(s) { return T({ 'Match': 'cmpSMatch', 'Differs': 'cmpSDiffers', 'Pending Data': 'cmpSPending', 'No Manual Row': 'cmpSNoManual' }[s] || 'cmpSNoManual'); }
+function cmpStatusColor(s) { return { 'Match': '#2e7d32', 'Differs': '#c62828', 'Pending Data': '#b8860b', 'No Manual Row': '#6b5a4a' }[s] || '#6b5a4a'; }
+function cmpComponentLabel(k) { return T({ workingDays: 'cmpCWorking', presentDays: 'cmpCPresent', attendance: 'cmpCAttendance', leave: 'cmpCLeave', permission: 'cmpCPermission', late: 'cmpCLate', early: 'cmpCEarly', shift: 'cmpCShift' }[k]); }
+async function loadComponentComparison() {
+  if (!hrNeedSection()) return;
+  const tbody = document.querySelector('#cmpTable tbody'); tbody.innerHTML = '<tr><td colspan="10" class="empty">...</td></tr>';
+  try { lastCmp = await callApi('getHRComponentComparison', hrActorParams(hrPeriodParams())); } catch (e) { toast(e.message); tbody.innerHTML = ''; return; }
+  renderComponentComparison();
+}
+function renderComponentComparison() {
+  const d = lastCmp; if (!d) return;
+  const na = '<span style="color:#9a8b7a">-</span>', f = v => (v === null || v === undefined) ? na : escapeHtml(fnum(v));
+  const sm = d.summary || {};
+  document.getElementById('cmpSummary').innerHTML = '<strong>' + escapeHtml(T('cmpSummaryLbl')) + ':</strong> ' + escapeHtml(T('cmpSMatch')) + ' ' + sm.match + ' | ' + escapeHtml(T('cmpSDiffers')) + ' ' + sm.differs + ' | ' + escapeHtml(T('cmpSPending')) + ' ' + sm.pendingData + ' | ' + escapeHtml(T('cmpSNoManual')) + ' ' + sm.noManualRow + ' &nbsp; ' + (sm.differs === 0 && sm.rows ? '✔ ' + escapeHtml(T('cmpAllMatch')) : (sm.differs ? '⚠ ' + escapeHtml(T('cmpHasDiff')) : ''));
+  const allManual = (d.rows || []).every(r => r.liveSource === 'Manual');
+  const b = document.getElementById('cmpBanner'); b.style.display = allManual ? 'block' : 'none'; b.textContent = allManual ? T('cmpDisabled') : '';
+  tbodyHtml(d);
+}
+function tbodyHtml(d) {
+  const na = '<span style="color:#9a8b7a">-</span>', f = v => (v === null || v === undefined) ? na : escapeHtml(fnum(v));
+  document.querySelector('#cmpTable tbody').innerHTML = (d.rows || []).map(r => `<tr>
+    <td>${escapeHtml(r.employee)}</td><td>${escapeHtml(cmpComponentLabel(r.componentKey))}</td><td>${f(r.manualInput)}</td><td>${f(r.automaticInput)}</td>
+    <td>${f(r.manualMarks)}${r.max ? ' / ' + escapeHtml(r.max) : ''}</td><td>${f(r.automaticMarks)}${r.max ? ' / ' + escapeHtml(r.max) : ''}</td>
+    <td><strong>${r.difference === null ? na : escapeHtml(fnum(r.difference))}</strong></td>
+    <td><span style="color:${cmpStatusColor(r.status)};font-weight:700">${escapeHtml(cmpStatusLabel(r.status))}</span></td>
+    <td>${escapeHtml(T(r.liveSource === 'Automatic' ? 'cmpAutomatic' : 'cmpManual'))}</td><td>${escapeHtml(r.reason || '')}</td></tr>`).join('') || '<tr><td colspan="10" class="empty">-</td></tr>';
+}
+function exportComponentComparison() {
+  if (!lastCmp || !(lastCmp.rows || []).length) { toast(T('runApprFirst')); return; }
+  exportXlsx(lastCmp.rows.map(r => ({ Employee: r.employee, Period: r.period, Component: r.component, 'Existing Manual Value': r.manualInput === null ? '' : r.manualInput, 'Automatic Value': r.automaticInput === null ? '' : r.automaticInput,
+    'Existing Manual Marks': r.manualMarks === null ? '' : r.manualMarks, 'Automatic Marks': r.automaticMarks === null ? '' : r.automaticMarks, Difference: r.difference === null ? '' : r.difference,
+    'Calculation Status': r.status, 'Live Source': r.liveSource, Reason: r.reason })), 'HR_Component_Comparison_' + document.getElementById('hrPeriod').value + '.xlsx');
+}
+function weightNoteText(s, hr, basis) {
+  return T('finalFormulaNote').replace('{s}', s).replace('{h}', hr) + (basis === '70:30' ? ' ' + T('weightLegacyNote') : '');
+}
+function setHrWeightNote() {
+  const el = document.getElementById('hrWeightNote'); if (!el) return;
+  const a = (lastFullAppraisal || [])[0];
+  el.textContent = a && a.finalWeights ? weightNoteText(a.finalWeights.stores, a.finalWeights.hr, a.weightageBasis) : '';
+}
+function autoHrStatusLabel(s) {
+  const k = { 'Automatic': 'autoHrSAutomatic', 'Pending Data': 'autoHrSPendingData', 'Manager Review Required': 'autoHrSReviewReq', 'Overridden': 'autoHrSOverridden', 'Approved': 'autoHrSApproved', 'Locked': 'autoHrSLocked' }[s];
+  return k ? T(k) : s;
+}
+function autoHrStatusColor(s) {
+  return { 'Automatic': '#2e7d32', 'Overridden': '#6a1b9a', 'Locked': '#37474f', 'Approved': '#37474f', 'Pending Data': '#c62828', 'Manager Review Required': '#b8860b' }[s] || '#6b5a4a';
+}
+async function loadAutoHR() {
+  if (!hrNeedSection()) return;
+  const tbody = document.querySelector('#autoHrTable tbody');
+  tbody.innerHTML = '<tr><td colspan="19" class="empty">...</td></tr>';
+  try { lastAutoHR = await callApi('getAutomaticHRAppraisal', hrActorParams(hrPeriodParams())); } catch (e) { toast(e.message); tbody.innerHTML = ''; return; }
+  renderAutoHR();
+  loadAutoOverrideHistory();
+}
+function renderAutoHR() {
+  const d = lastAutoHR; if (!d) return;
+  const banner = document.getElementById('autoHrBanner');
+  banner.style.display = d.testOnly ? 'block' : 'none';
+  banner.innerHTML = d.testOnly ? '<strong>' + escapeHtml(T('autoHrTestBanner')) + '</strong>' : '';
+  const wsel = ((d.staff || [])[0] || {}).weightage;
+  document.getElementById('autoHrMax').textContent = T('autoHrMaxNote') + ': ' + d.maximumHRScore + (wsel ? '   |   ' + weightNoteText(wsel.storesKpi, wsel.hrAppraisal, wsel.basis) : '');
+  const subHead = document.getElementById('autoHrSubtotalHeader');
+  if (subHead) { const maxima = Array.from(new Set((d.staff || []).map(a => a.maximumAutoSubtotal == null ? 65 : a.maximumAutoSubtotal))); subHead.textContent = T('autoHrSubtotal').replace('65', maxima.length === 1 ? String(maxima[0]) : (maxima.length ? maxima.sort((a,b) => a-b).join('/') : '65')); }
+  const na = '<span style="color:#9a8b7a">-</span>';
+  const f = v => (v === null || v === undefined) ? na : fnum(v);
+  document.querySelector('#autoHrTable tbody').innerHTML = (d.staff || []).map(a => {
+    const canOv = SESSION && SESSION.role === 'HR' && (a.calculationStatus === 'Automatic' || a.calculationStatus === 'Overridden');
+    const dcol = v => (v === null || v === undefined) ? na : (Number(v) === 0 ? '0' : ((Number(v) > 0 ? '+' : '') + fnum(v)));
+    return `<tr>
+      <td>${escapeHtml(a.staffName)}</td><td>${escapeHtml(a.staffId)}</td><td>${escapeHtml(a.appraisalPeriod)}</td>
+      <td title="${escapeHtml(a.attendanceDifferenceReason || '')}">${f(a.attendanceScore)}</td><td>${f(a.manualAttendanceScore)}</td><td title="${escapeHtml(a.attendanceDifferenceReason || '')}">${dcol(a.attendanceDifference)}</td>
+      <td>${f(a.leaveScore)}</td><td>${f(a.permissionScore)}</td><td>${f(a.punctualityScore)}</td>
+      <td>${f(a.shiftComplianceScore)}</td><td title="${a.trainingApplicable ? 'Eligible training record exists' : escapeHtml(T('trainingNormalizationTip'))}">${f(a.trainingScore)}</td><td title="${a.trainingNormalizationApplied ? escapeHtml(T('trainingNormalizationTip')) : ''}">${f(a.autoSubtotal)} / ${f(a.maximumAutoSubtotal)}</td>
+      <td>${a.managerReviewScore === null || a.disciplineScore === null ? na : fnum(Number(a.disciplineScore) + Number(a.managerReviewScore))}</td>
+      <td>${escapeHtml(T(a.managerReviewStatus === 'Entered' ? 'autoHrRevEntered' : 'autoHrRevPending'))}</td>
+      <td title="${a.trainingNormalizationApplied ? escapeHtml(T('trainingNormalizationTip')) : ''}"><strong>${f(a.totalHRScore)}${a.trainingNormalizationApplied ? ' *' : ''}</strong> / ${escapeHtml(d.maximumHRScore)}${a.automaticHRScore !== undefined ? ' <span class="tag" title="' + escapeHtml(T('autoHrOvAuto')) + '">(' + escapeHtml(fnum(a.automaticHRScore)) + ')</span>' : ''}</td>
+      <td>${escapeHtml(a.dataCompleteness)}%</td>
+      <td>${escapeHtml(T(a.overrideStatus === 'Approved' ? 'autoHrOvSApproved' : a.overrideStatus === 'Pending Approval' ? 'autoHrOvPendingTag' : 'autoHrOvSNone'))}</td>
+      <td><span style="color:${autoHrStatusColor(a.calculationStatus)};font-weight:700">${escapeHtml(autoHrStatusLabel(a.calculationStatus))}</span></td>
+      <td>${canOv ? `<button class="btn btn-outline btn-sm hr-edit-only" data-action="autoOv" data-id="${escapeHtml(a.staffId)}">${escapeHtml(T('autoHrOvBtn'))}</button>` : ''}</td>
+    </tr>`;
+  }).join('') || '<tr><td colspan="19" class="empty">-</td></tr>';
+  const miss = (d.staff || []).filter(a => (a.missingData || []).length);
+  document.getElementById('autoHrMissing').innerHTML = miss.map(a => '<div><strong>' + escapeHtml(a.staffName) + ':</strong> ' + a.missingData.map(escapeHtml).join(' | ') + '</div>').join('');
+  document.querySelectorAll('#autoHrTable button[data-action="autoOv"]').forEach(b => { b.onclick = () => openAutoOverride(b.dataset.id); });
+}
+function openAutoOverride(staffId) {
+  const a = ((lastAutoHR || {}).staff || []).find(x => x.staffId === staffId); if (!a) return;
+  autoOvTarget = a;
+  document.getElementById('autoOvStaff').value = a.staffName + ' (' + a.staffId + ')';
+  document.getElementById('autoOvAuto').value = fnum(a.automaticHRScore !== undefined ? a.automaticHRScore : a.totalHRScore);
+  document.getElementById('autoOvRevised').value = '';
+  document.getElementById('autoOvReason').value = '';
+  document.getElementById('autoOvRevised').focus();
+}
+async function submitAutoOverride() {
+  if (!autoOvTarget) { toast(T('autoHrOvPick')); return; }
+  const p = hrActorParams(hrPeriodParams());
+  p.staffId = autoOvTarget.staffId;
+  p.revisedScore = document.getElementById('autoOvRevised').value;
+  p.reason = document.getElementById('autoOvReason').value.trim();
+  if (p.revisedScore === '' || isNaN(Number(p.revisedScore))) { toast(T('autoHrOvNeedScore')); return; }
+  if (p.reason.length < 10) { toast(T('autoHrOvNeedReason')); return; }
+  try {
+    const r = await callApi('submitHRScoreOverride', p);
+    toast(r && r.dryRun ? T('autoHrOvDryRun') : T('autoHrOvSubmitted'));
+  } catch (e) { toast(e.message); return; }
+  loadAutoOverrideHistory();
+}
+async function loadAutoOverrideHistory() {
+  const tbody = document.querySelector('#autoHrOvTable tbody'); if (!tbody) return;
+  let rows = [];
+  try { rows = await callApi('getHRScoreOverrideHistory', hrActorParams({ periodLabel: hrPeriodParams().periodLabel })); } catch (e) { return; }
+  tbody.innerHTML = (rows || []).map(r => `<tr>
+    <td>${escapeHtml(r.staffName)} (${escapeHtml(r.staffId)})</td><td>${escapeHtml(r.autoScore)}</td><td>${escapeHtml(r.previousScore)}</td><td>${escapeHtml(r.newScore)}</td>
+    <td>${escapeHtml(r.reason)}</td><td>${escapeHtml(r.enteredBy)}</td>
+    <td>${escapeHtml(r.status)}${r.superseded ? ' (' + escapeHtml(T('autoHrOvSuperseded')) + ')' : ''}</td><td>${escapeHtml(r.decidedBy || '')}</td>
+    <td>${(SESSION && r.status === 'Pending Approval' && r.staffId !== SESSION.staffId && ((SESSION.role === 'Manager' && r.enteredBy !== SESSION.userId) || (SESSION.role === 'HR' && String(SESSION.userId).toLowerCase() === 'hr1'))) ? `<button class="btn btn-outline btn-sm" data-ov="${escapeHtml(r.overrideId)}" data-dec="Approved">${escapeHtml(T('autoHrOvApprove'))}</button> <button class="btn btn-outline btn-sm" data-ov="${escapeHtml(r.overrideId)}" data-dec="Rejected">${escapeHtml(T('autoHrOvReject'))}</button>` : ''}</td>
+  </tr>`).join('') || '<tr><td colspan="9" class="empty">-</td></tr>';
+  tbody.querySelectorAll('button[data-ov]').forEach(b => { b.onclick = () => decideAutoOverride(b.dataset.ov, b.dataset.dec); });
+}
+async function decideAutoOverride(id, decision) {
+  const p = hrActorParams(hrPeriodParams()); p.overrideId = id; p.decision = decision;
+  try { const r = await callApi('decideHRScoreOverride', p); toast(r && r.dryRun ? T('autoHrOvDryRun') : T('autoHrOvDecided2')); } catch (e) { toast(e.message); return; }
+  loadAutoOverrideHistory(); loadAutoHR();
+}
+function exportAutoHR() {
+  if (!lastAutoHR || !(lastAutoHR.staff || []).length) { toast(T('runApprFirst')); return; }
+  const rows = lastAutoHR.staff.map(a => ({
+    Employee: a.staffName, 'Employee ID': a.staffId, Period: a.appraisalPeriod,
+    'Att.(15) Automatic': a.attendanceScore, 'Previous Manual Att.': a.manualAttendanceScore === null ? '' : a.manualAttendanceScore, 'Att. Difference': a.attendanceDifference === null ? '' : a.attendanceDifference, 'Leave(8)': a.leaveScore, 'Perm.(7)': a.permissionScore, 'Punctuality(15)': a.punctualityScore,
+    'Shift(10)': a.shiftComplianceScore, 'Train(10)': a.trainingScore, ['Automatic Subtotal(' + a.maximumAutoSubtotal + ')']: a.autoSubtotal, 'Training Applicable': a.trainingApplicable ? 'Yes' : 'No', 'Training Normalized': a.trainingNormalizationApplied ? 'Yes (90 to 100)' : 'No',
+    'Manager Review': (a.managerReviewScore === null || a.disciplineScore === null) ? 'Pending' : Number(a.disciplineScore) + Number(a.managerReviewScore),
+    'Automatic HR Total': a.totalHRScore === null ? 'Pending' : a.totalHRScore, 'HR Max': lastAutoHR.maximumHRScore, 'Manager Review Status': a.managerReviewStatus, 'Override Status': a.overrideStatus, 'Weightage': a.weightage ? a.weightage.basis : '', 'Data Complete %': a.dataCompleteness, 'HR Status': a.calculationStatus,
+    'Missing Data': (a.missingData || []).join(' | ')
+  }));
+  exportXlsx(rows, 'HR_Automatic_Test_' + document.getElementById('hrPeriod').value + '.xlsx');
 }
 
 async function runFormulaVerification() {
@@ -5042,10 +5798,13 @@ async function runFullAppraisal() {
   if (!hrNeedSection()) return;
   try { lastFullAppraisal = await callApi('getFullAppraisal', p); } catch (e) { toast(e.message); return; }
   showHrAttendanceGapWarning(p.from, p.to, p.section);
+  setHrWeightNote();
   document.querySelector('#hrScorecardTable tbody').innerHTML = lastFullAppraisal.map(a => a.hrPending ? `
     <tr>
       <td>${escapeHtml(a.staffName)}</td>
-      <td colspan="18" style="color:#8a6d1d;background:#fff8e1;">⏳ ${a.hrRatingPending ? '<strong>HR rating pending / HR rating நிலுவையில்</strong> - Discipline, Policy, Behaviour not entered (Manual Scores tab).' : ''}${a.hrRatingPending && a.attendanceVerified === false ? ' ' : ''}${a.attendanceVerified === false ? '<strong>' + T('hrPendingTitle') + '</strong> ' + (a.attendanceRecordDays ? a.attendancePendingDays + ' / ' + a.attendanceRecordDays + ' ' + T('hrPendingDays') : T('hrPendingNoRecords')) : ''}</td>
+      <td colspan="15" style="color:#8a6d1d;background:#fff8e1;">⏳ ${a.hrRatingPending ? '<strong>HR rating pending / HR rating நிலுவையில்</strong> - Discipline, Policy, Behaviour not entered (Manual Scores tab).' : ''}${a.hrRatingPending && a.attendanceVerified === false ? ' ' : ''}${a.attendanceVerified === false ? '<strong>' + T('hrPendingTitle') + '</strong> ' + (a.attendanceRecordDays ? a.attendancePendingDays + ' / ' + a.attendanceRecordDays + ' ' + T('hrPendingDays') : T('hrPendingNoRecords')) : ''}</td>
+      <td title="Exact responsibility-wise Stores KPI %">${a.storesPending ? 'Pending' : fnum(a.storesKpiPct)}</td>
+      <td colspan="14" style="color:#8a6d1d;background:#fff8e1;">⏳ Pending</td>
     </tr>` : `
     <tr>
       <td>${escapeHtml(a.staffName)}</td>
@@ -5056,15 +5815,26 @@ async function runFullAppraisal() {
       <td>${fnum((a.criteria||{}).behaviour)}</td>
       <td>${fnum((a.criteria||{}).training)} <button class="btn btn-outline btn-sm" style="padding:2px 6px" title="View Training Details" data-action="openTrainingDetails" data-id="${escapeHtml(a.staffId)}">🎓</button></td>
       <td>${fnum((a.criteria||{}).hrRemarks)}</td>
-      <td>${fnum(a.hrScore)}</td>
+      <td title="${a.trainingNormalizationApplied ? escapeHtml(T('trainingNormalizationTip')) : ''}">${fnum(a.hrScore)}${a.trainingNormalizationApplied ? ' *' : ''}</td>
       <td>${a.bonusMarks ? '+' + a.bonusMarks : '-'}</td>
       <td>${a.memoDeduction ? '-' + a.memoDeduction : '-'}${a.repeatEscalation ? ` <span class="tag" title="Repeat-memo escalation included">(incl. -${a.repeatEscalation} repeat)</span>` : ''}</td>
       <td>${fnum(a.hrFinalScore)}</td>
-      <td title="${a.perfRating ? escapeHtml(a.perfRating.rating + ' | KPI ' + a.perfRating.kpiScore + ' | share ' + a.perfRating.share + '% | ' + a.perfRating.idx + '% of fair share | raw KPI% ' + a.storesKpiRawPct) : ''}">${fnum(a.storesKpiPct)}${a.perfRating ? ` <span class="badge ${safeStatusClass(a.perfRating.rating)}" style="font-size:10px;">${escapeHtml(a.perfRating.rating)}</span>` : ''}</td>
+      <td title="Exact responsibility-wise Stores KPI %">${a.storesPending ? 'Pending' : fnum(a.storesKpiPct)}</td>
+      <td>${fnum(a.storesKpiBreakdown && a.storesKpiBreakdown.ownPossible)}</td>
+      <td>${fnum(a.storesKpiBreakdown && a.storesKpiBreakdown.ownEarned)}</td>
+      <td>${fnum(a.storesKpiBreakdown && a.storesKpiBreakdown.teamPossible)}</td>
+      <td>${fnum(a.storesKpiBreakdown && a.storesKpiBreakdown.teamEarned)}</td>
+      <td>${fnum(a.storesKpiBreakdown && a.storesKpiBreakdown.coverEarned)}</td>
+      <td>${fnum(a.storesKpiBreakdown && a.storesKpiBreakdown.totalEarned)}</td>
+      <td>${fnum(a.storesKpiBreakdown && a.storesKpiBreakdown.approvedMaximum)}</td>
+      <td title="${escapeHtml((a.storesKpiBreakdown && a.storesKpiBreakdown.unassignedWorkC2 && a.storesKpiBreakdown.unassignedWorkC2.status) || '')}">${fnum(a.storesKpiBreakdown && a.storesKpiBreakdown.unassignedWorkC2 && a.storesKpiBreakdown.unassignedWorkC2.approvedQty)}</td>
+      <td>${fnum(a.storesKpiBreakdown && a.storesKpiBreakdown.unassignedWorkC2 && a.storesKpiBreakdown.unassignedWorkC2.pendingQty)}</td>
+      <td>${fnum(a.storesKpiBreakdown && a.storesKpiBreakdown.unassignedWorkC2 && a.storesKpiBreakdown.unassignedWorkC2.rejectedQty)}</td>
+      <td>${fnum(a.storesKpiBreakdown && a.storesKpiBreakdown.unassignedWorkC2 && a.storesKpiBreakdown.unassignedWorkC2.returnedQty)}</td>
       <td><strong>${fnum(a.combinedFinalScore)}</strong> <button class="btn btn-outline btn-sm" style="padding:2px 6px" title="View Trend" data-action="openStaffTrend" data-id="${escapeHtml(a.staffId)}">📈</button></td>
       <td>${escapeHtml(a.grade)}</td>
       <td><span class="badge ${safeStatusClass(a.finalRating)}">${escapeHtml(a.finalRating)}</span>${a.finalRatingCapped ? ` <span class="tag" title="${escapeHtml(T('storesCapTip'))}: ${escapeHtml(a.finalRatingByScore)}">${escapeHtml(T('storesCapNote'))}</span>` : ''}</td>
-    </tr>`).join('') || `<tr><td colspan="19" class="empty">${T('noActiveStaffData')}</td></tr>`;
+    </tr>`).join('') || `<tr><td colspan="31" class="empty">${T('noActiveStaffData')}</td></tr>`;
 }
 
 async function showHrAttendanceGapWarning(from, to, section) {
@@ -5091,9 +5861,20 @@ function exportFullAppraisal() {
     'Early(7)': a.criteria.earlyLeaving, 'Shift(10)': a.criteria.shiftCompliance,
     'Disc.(10)': a.criteria.discipline, 'Policy(10)': a.criteria.policyCompliance,
     'Behav.(10)': a.criteria.behaviour, 'Train(10)': a.criteria.training, 'Remarks(5)': a.criteria.hrRemarks,
+    'Training Applicable': a.trainingApplicable ? 'Yes' : 'No', 'Training Normalized': a.trainingNormalizationApplied ? 'Yes (90 to 100)' : 'No',
     'HR(100)': a.hrPending ? 'Pending' : a.hrScore, Bonus: a.bonusMarks, Memo: a.memoDeduction, 'Repeat Escalation': a.repeatEscalation,
-    'HR Final': a.hrPending ? 'Pending' : a.hrFinalScore, 'Overtime Hrs': a.overtimeHours, 'Stores KPI %': a.storesKpiPct, 'Stores Rating': a.storesRating || '', 'Own Index %': a.storesOwnIndexPct === '' || a.storesOwnIndexPct == null ? '' : a.storesOwnIndexPct,
-    'Final Score': a.hrPending ? 'Pending' : a.combinedFinalScore, Grade: a.grade, Rating: a.hrPending ? (a.hrRatingPending ? 'HR rating pending' : 'Attendance not verified') : a.finalRating, 'Rating Note': a.finalRatingCapped ? ('Stores cap (rating by score: ' + a.finalRatingByScore + ')') : ''
+    'HR Final': a.hrPending ? 'Pending' : a.hrFinalScore, 'Overtime Hrs': a.overtimeHours, 'Stores KPI %': a.storesPending ? 'Pending' : a.storesKpiPct,
+    'Own Possible': a.storesKpiBreakdown && a.storesKpiBreakdown.ownPossible, 'Own Earned': a.storesKpiBreakdown && a.storesKpiBreakdown.ownEarned,
+    'Team Possible': a.storesKpiBreakdown && a.storesKpiBreakdown.teamPossible, 'Team Earned': a.storesKpiBreakdown && a.storesKpiBreakdown.teamEarned,
+    'Cover Earned': a.storesKpiBreakdown && a.storesKpiBreakdown.coverEarned, 'Total Earned': a.storesKpiBreakdown && a.storesKpiBreakdown.totalEarned,
+    'Approved Maximum': a.storesKpiBreakdown && a.storesKpiBreakdown.approvedMaximum,
+    'C2 Approved Qty': a.storesKpiBreakdown && a.storesKpiBreakdown.unassignedWorkC2 && a.storesKpiBreakdown.unassignedWorkC2.approvedQty,
+    'C2 Pending Qty': a.storesKpiBreakdown && a.storesKpiBreakdown.unassignedWorkC2 && a.storesKpiBreakdown.unassignedWorkC2.pendingQty,
+    'C2 Rejected Qty': a.storesKpiBreakdown && a.storesKpiBreakdown.unassignedWorkC2 && a.storesKpiBreakdown.unassignedWorkC2.rejectedQty,
+    'C2 Returned Qty': a.storesKpiBreakdown && a.storesKpiBreakdown.unassignedWorkC2 && a.storesKpiBreakdown.unassignedWorkC2.returnedQty,
+    'C2 Review Status': a.storesKpiBreakdown && a.storesKpiBreakdown.unassignedWorkC2 && a.storesKpiBreakdown.unassignedWorkC2.status,
+    'Final Score': a.hrPending ? 'Pending' : a.combinedFinalScore, Grade: a.grade, Rating: a.hrPending ? (a.hrRatingPending ? 'HR rating pending' : 'Attendance not verified') : a.finalRating,
+    Weightage: a.weightageBasis || ''
   }));
   exportXlsx(rows, 'HR_Appraisal_Combined_' + document.getElementById('hrPeriod').value + '.xlsx');
 }
@@ -5405,7 +6186,8 @@ async function loadRecognitionsTable() {
 }
 
 async function deleteRecognitionEntry(id) {
-  try { await callApi('deleteRecognition', hrActorParams({ recognitionId: id })); toast(T('deleted')); loadRecognitionsTable(); runFullAppraisal(); }
+  const reason = askDeleteReason_('Recognition'); if (!reason) return;
+  try { await callApi('deleteRecognition', hrActorParams({ recognitionId: id, reason })); toast(T('deleted')); loadRecognitionsTable(); runFullAppraisal(); }
   catch (e) { toast(e.message); }
 }
 
@@ -5463,8 +6245,10 @@ async function loadMemoManagementTable() {
 }
 
 async function deleteDisciplinaryEntry(id) {
+  if (!confirm('Delete memo ' + id + '? The full memo is kept in the Deleted Records Archive. Only memos without a final decision can be deleted.')) return;
+  const reason = askDeleteReason_('Memo'); if (!reason) return;
   try {
-    await callApi('deleteDisciplinaryAction', hrActorParams({ memoId: id }));
+    await callApi('deleteDisciplinaryAction', hrActorParams({ memoId: id, reason, confirmDelete: true }));
     toast(T('deleted'));
     document.getElementById('memoDetailCard').style.display = 'none';
     loadMemoManagementTable();
@@ -5639,7 +6423,10 @@ async function msAutoFillFromRegisters() {
     document.getElementById('msPermissionHours').value = d.permissionHours;
     document.getElementById('msLateEntries').value = d.lateEntries;
     document.getElementById('msEarlyLeaving').value = d.earlyLeavingCount;
-    toast(T('autoFilledReview'));
+    if (d.shiftCompliancePct !== null && d.shiftCompliancePct !== undefined) document.getElementById('msShiftCompliance').value = d.shiftCompliancePct;
+    var _lg = (d.ledgerUsed && d.ledgerUsed.length) ? ' [Ledger: ' + d.ledgerUsed.join(', ') + ']' : '';
+    var _is = (d.ledgerIssues && d.ledgerIssues.length) ? ' WARNING: ' + d.ledgerIssues.join(' | ') : '';
+    toast(T('autoFilledReview') + _lg + _is);
   } catch (e) { toast(e.message); }
 }
 
@@ -6118,7 +6905,7 @@ const REPORT_DEFS = {
     summaryFields: [['totalStaff', 'colTotalStaff', 'num'], ['totalAssignedWorkflows', 'colTotalAssignedWf', 'num'], ['totalApprovedWork', 'colTotalApprovedWork', 'num'], ['totalPendingApprovals', 'colTotalPending', 'num'], ['totalCompletedQty', 'colTotalCompleted', 'num'], ['avgStoresKpi', 'colAvgStores', 'num'], ['avgHrScore', 'colAvgHr', 'num'], ['avgFinalScore', 'colAvgFinal', 'num'], ['topPerformer', 'colTopPerformer', 'text'], ['ratingDistribution', 'colRatingDist', 'text']],
     columns: [
       { key: 'rank', labelKey: 'colRank' }, { key: 'staffId', labelKey: 'colStaffId' }, { key: 'staffName', labelKey: 'staff' }, { key: 'designation', labelKey: 'colDesignation' },
-      { key: 'assignedResponsibilities', labelKey: 'colAssignedResp', fmt: 'num' }, { key: 'actualCompleted', labelKey: 'colActualCompleted', fmt: 'num' },
+      { key: 'assignedResponsibilities', labelKey: 'colAssignedResp', fmt: 'num' }, { key: 'primaryWorkflows', labelKey: 'colPrimaryResp' }, { key: 'backupWorkflows', labelKey: 'colBackupResp' }, { key: 'actualCompleted', labelKey: 'colActualCompleted', fmt: 'num' },
       { key: 'approvedQty', labelKey: 'colApprovedActual', fmt: 'num' }, { key: 'workForOthers', labelKey: 'colWorkForOthers', fmt: 'num' },
       { key: 'achievementPct', labelKey: 'colAchievementPct', fmt: 'pct' }, { key: 'earnedKpi', labelKey: 'colEarnedKpi', fmt: 'num' },
       { key: 'storesKpiPct', labelKey: 'colStoresOwnIdx', fmt: 'pct' }, { key: 'hrScore', labelKey: 'colHrScore', fmt: 'num' },
@@ -6180,7 +6967,7 @@ const REPORT_DEFS = {
       { key: 'activityPct', labelKey: 'colActivityPct', fmt: 'pct' },
       { key: 'totalWorkflows', labelKey: 'colTotalWorkflows', fmt: 'num' },
       { key: 'participatedWorkflows', labelKey: 'colPartWorkflows', fmt: 'num' },
-      { key: 'workflowPct', labelKey: 'colWorkflowPct', fmt: 'pct' },
+      { key: 'workflowPct', labelKey: 'colWorkflowPct', fmt: 'pct' }, { key: 'respMax', labelKey: 'colRespMax', fmt: 'num' }, { key: 'respEarned', labelKey: 'colRespEarned', fmt: 'num' }, { key: 'respAchievementPct', labelKey: 'colRespAch', fmt: 'pct' },
       { key: 'actualCount', labelKey: 'colActualCount', fmt: 'num' },
       { key: 'pendingCount', labelKey: 'colPendingCount', fmt: 'num' },
       { key: 'rejectedCount', labelKey: 'colRejectedCount', fmt: 'num' }
@@ -6270,6 +7057,7 @@ const REPORT_DEFS = {
     columns: [
       { key: 'month', labelKey: 'colMonth' }, { key: 'activityName', labelKey: 'activity' }, { key: 'workflowName', labelKey: 'workflow' },
       { key: 'monthlyTarget', labelKey: 'colMonthlyTarget', fmt: 'num' }, { key: 'staffName', labelKey: 'staff' },
+      { key: 'respType', labelKey: 'colRespType' }, { key: 'staffTarget', labelKey: 'colStaffTarget', fmt: 'num' },
       { key: 'staffQty', labelKey: 'colStaffQty', fmt: 'num' }, { key: 'pctOfTarget', labelKey: 'colPctOfTarget', fmt: 'pct' },
       { key: 'shareOfWorkflow', labelKey: 'colShareOfWorkflow', fmt: 'pct' }, { key: 'workflowActual', labelKey: 'colWorkflowActual', fmt: 'num' }
     ]
@@ -6357,15 +7145,15 @@ function repFmt(val, fmt, row, col) {
 }
 
 const REP_FAIR_BANDS = [
-  { min: 130, rating: 'Extraordinary' }, { min: 100, rating: 'Outstanding' },
+  { min: 100, rating: 'Extraordinary' }, { min: 90, rating: 'Outstanding' },
   { min: 85, rating: 'Excellent' }, { min: 75, rating: 'Very Good' },
   { min: 60, rating: 'Good' }, { min: 50, rating: 'Satisfactory' },
   { min: 35, rating: 'Needs Improvement' }, { min: 0, rating: 'HR Review' }
 ];
-const REP_FAIR_SHARE_MODE = 'EQUAL_SPLIT';
+const REP_FAIR_SHARE_MODE = 'OWN';
 const REP_MIN_ACHIEVEMENT_PCT = 0;
 const REP_MIN_ACHIEVEMENT_RATING = 'Satisfactory';
-const REP_FAIR_BAR_MAX = 160;
+const REP_FAIR_BAR_MAX = 100;
 function repRatingFromPct_(pct) {
   const b = REP_FAIR_BANDS.find(x => pct >= x.min);
   return b ? b.rating : REP_FAIR_BANDS[REP_FAIR_BANDS.length - 1].rating;
@@ -6376,7 +7164,12 @@ function repFairShareInfo_(row, col) {
   if (!isFinite(earned)) return null;
   const r2 = x => Math.round(x * 100) / 100;
   let share, fair, total;
-  if (REP_FAIR_SHARE_MODE === 'FIXED') {
+  if (REP_FAIR_SHARE_MODE === 'OWN') {
+    const ownPct = Number(row.overallPct);
+    if (!isFinite(ownPct)) return null;
+    total = Number(row[col.maxKey]) || 0;
+    share = ownPct; fair = 100;
+  } else if (REP_FAIR_SHARE_MODE === 'FIXED') {
     const max = Number(row[col.maxKey]), n = Number(row.activeStaffCount);
     if (!(max > 0) || !(n >= 2)) return null;
     total = max; share = earned / max * 100; fair = 100 / n;
@@ -6424,7 +7217,7 @@ function repScoreRating(val, row, col) {
 }
 function repScoreRatingText(val, row, col) {
   const f = repFairShareInfo_(row, col);
-  return f ? `${f.rating} (${f.share}% share, ${f.idx}% of fair share ${f.fair}%${f.floorApplied ? ', ' + f.ach + '% achievement - minimum ' + REP_MIN_ACHIEVEMENT_RATING : ''})` : String(val == null ? '' : val);
+  return f ? `${f.rating} (${f.idx}% Own KPI)` : String(val == null ? '' : val);
 }
 
 function buildReportTypeButtons() {
@@ -6518,12 +7311,19 @@ async function fetchStaffContribution(params) {
       .filter(x => !params.staffId || x.id === params.staffId)
       .sort((a, b) => b.qty - a.qty);
     const tot = Object.keys(agg[key]).reduce((t, id) => t + agg[key][id].qty, 0);
+    const wf = (MASTERS.workflows || []).find(w => w['Workflow Name'] === info.workflowName && w['Activity Name'] === info.activityName);
+    const resp = wf && !wfIsTeam(wf) ? wfResponsibleIds(wf) : [];
     staffs.forEach(x => {
+      // 50:50 share: two responsible persons -> half the Target each. Others (cover) have no own Target.
+      const pos = resp.indexOf(String(x.id));
+      const respType = wf && wfIsTeam(wf) ? 'Team' : !resp.length ? '-' : pos === 0 ? 'Primary' : pos > 0 ? 'Backup' : 'Cover';
+      const staffTarget = respType === 'Cover' ? '' : pos >= 0 ? Math.round(info.monthlyTarget / resp.length * 100) / 100 : info.monthlyTarget;
       out.push({
+        respType, staffTarget,
         month: info.month, activityName: info.activityName, workflowName: info.workflowName,
         monthlyTarget: info.monthlyTarget, staffName: x.name,
         staffQty: Math.round(x.qty * 100) / 100,
-        pctOfTarget: info.monthlyTarget > 0 ? Math.round(x.qty / info.monthlyTarget * 10000) / 100 : '',
+        pctOfTarget: staffTarget > 0 ? Math.round(x.qty / staffTarget * 10000) / 100 : '',
         shareOfWorkflow: tot > 0 ? Math.round(x.qty / tot * 10000) / 100 : '',
         workflowActual: info.approvedActual
       });
@@ -6702,7 +7502,7 @@ function repRatingIndexLines_(def) {
   const grade = REP_HR_GRADES_.map((g, i) => i === 0 ? (g.min + ' and above = ' + g.grade) : (g.min === 0 ? ('below ' + REP_HR_GRADES_[i - 1].min + ' = ' + g.grade) : (g.min + ' to below ' + REP_HR_GRADES_[i - 1].min + ' = ' + g.grade))).join('  |  ');
   return [
     'Stores Rating Index (for information, based on Own Index %): ' + stores,
-    'Final Rating (for information, based on Final Score): ' + final + '. The Final Rating can be at most one level above the Stores Rating.',
+    'Final Rating (for information, based on Final Score): ' + final + '. The final rating is not capped by the Stores rating.',
     'Grade (for information, based on Final Score): ' + grade
   ];
 }
